@@ -44,6 +44,7 @@ const (
 	KeyCommandInstallDevice   = "cli.installDevice"
 	KeyCommandUninstallDevice = "cli.uninstallDevice"
 	KeyCommandDoctor          = "cli.doctor"
+	KeyCommandList            = "cli.list"
 	KeyCommandClean           = "cli.clean"
 	KeyCommandVersion         = "cli.version"
 	KeyCommandHelp            = "cli.help"
@@ -116,3 +117,20 @@ const (
 	ExitFailure       = 1
 	ErrorOutputFormat = "fwb: %v\n"
 )
+
+// Inventory output.
+const (
+	KeyListRoot          = "list.root"
+	KeyListPrune         = "list.prune"
+	KeyListSDKHeader     = "list.sdkHeader"
+	KeyListProjectHeader = "list.projectHeader"
+	KeyListPubCache      = "list.pubCache"
+	KeyListInUse         = "list.inUse"
+	KeyListCurrent       = "list.current"
+	KeyListStale         = "list.stale"
+	KeyListNever         = "list.never"
+	KeyListNone          = "list.none"
+)
+
+// ListSeparator joins several states on one inventory row.
+const ListSeparator = ", "

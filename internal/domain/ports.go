@@ -102,6 +102,8 @@ type SDKStore interface {
 	Prepare(ctx context.Context, v FlutterVersion) (*WindowsSDK, error)
 	MarkReady(ctx context.Context, v FlutterVersion) error
 	Checksum(path string) (string, error)
+	// Installed lists the cached SDKs, newest name first.
+	Installed(ctx context.Context) ([]SDKEntry, error)
 	// Prune removes the cached SDKs that are not keep, and returns their paths.
 	Prune(ctx context.Context, keep FlutterVersion) ([]string, error)
 }
@@ -109,6 +111,8 @@ type SDKStore interface {
 // SDKProvider provisions the Windows SDK that matches a WSL Flutter version.
 type SDKProvider interface {
 	Ensure(ctx context.Context, want FlutterVersion, rep EventReporter) (*WindowsSDK, error)
+	// Installed lists the cached SDKs, newest name first.
+	Installed(ctx context.Context) ([]SDKEntry, error)
 	// Prune removes the cached SDKs that do not match keep.
 	Prune(ctx context.Context, keep FlutterVersion) ([]string, error)
 }
@@ -148,6 +152,8 @@ type ProjectMirrorFactory interface {
 	Root(ctx context.Context) (string, error)
 	// RemoveAll deletes every project mirror and returns their paths.
 	RemoveAll(ctx context.Context) ([]string, error)
+	// Mirrors lists the project mirrors, newest use first.
+	Mirrors(ctx context.Context) ([]MirrorEntry, error)
 	// Prune deletes the mirrors that were not used within keep, skipping the one
 	// at except. It returns the paths it removed.
 	Prune(ctx context.Context, keep time.Duration, except string) ([]string, error)

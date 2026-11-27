@@ -135,3 +135,8 @@ func (p *sdkProvider) download(ctx context.Context, url, archive string, gauge d
 func (p *sdkProvider) Prune(ctx context.Context, keep domain.FlutterVersion) ([]string, error) {
 	return p.store.Prune(ctx, keep)
 }
+
+// Installed lists the cached Windows SDKs.
+func (p *sdkProvider) Installed(ctx context.Context) ([]domain.SDKEntry, error) {
+	return p.store.Installed(ctx)
+}

@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/cylixlee/fwb/internal/consts"
@@ -143,4 +144,48 @@ func (s *sdkStore) Prune(ctx context.Context, keep domain.FlutterVersion) ([]str
 		removed = append(removed, path)
 	}
 	return removed, nil
+}
+
+// Installed lists the cached SDKs, newest name first.
+func (s *sdkStore) Installed(ctx context.Context) ([]domain.SDKEntry, error) {
+	root, err := s.Root(ctx)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var sdks []domain.SDKEntry
+	for _, entry := range entries {
+		if !entry.IsDir() || entry.Name() == consts.SDKDownloadsDirectory ||
+			strings.HasPrefix(entry.Name(), consts.HiddenPathPrefix) {
+			continue
+		}
+		version, ok := sdkVersionFromDir(entry.Name())
+		if !ok {
+			continue
+		}
+		sdks = append(sdks, domain.SDKEntry{
+			Name:    entry.Name(),
+			Version: version,
+			Path:    filepath.Join(root, entry.Name()),
+		})
+	}
+	slices.SortFunc(sdks, func(a, b domain.SDKEntry) int {
+		return strings.Compare(b.Name, a.Name)
+	})
+	return sdks, nil
+}
+
+// sdkVersionFromDir splits "<framework>-<channel>" back into a version.
+func sdkVersionFromDir(name string) (domain.FlutterVersion, bool) {
+	at := strings.LastIndex(name, consts.SDKDirectorySeparator)
+	if at <= 0 || at == len(name)-1 {
+		return domain.FlutterVersion{}, false
+	}
+	return domain.FlutterVersion{Framework: name[:at], Channel: name[at+1:]}, true
 }

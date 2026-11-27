@@ -10,21 +10,23 @@ import (
 
 // Factory is an in-memory domain.ProjectMirrorFactory returning a fixed mirror.
 type Factory struct {
-	Mirror       domain.ProjectMirror
-	CurrentErr   error
-	RootDir      string
-	RootErr      error
-	Targets      []consts.Target
-	ProjectDir   string
-	ForErr       error
-	AllRemoved   []string
-	RemoveAllErr error
-	StaleRemoved []string
-	PruneErr     error
-	PrunedKeep   time.Duration
-	PrunedExcept string
-	PruneCalls   int
-	ProjectErr   error
+	Mirror        domain.ProjectMirror
+	CurrentErr    error
+	RootDir       string
+	RootErr       error
+	Targets       []consts.Target
+	ProjectDir    string
+	ForErr        error
+	AllRemoved    []string
+	RemoveAllErr  error
+	StaleRemoved  []string
+	PruneErr      error
+	PrunedKeep    time.Duration
+	PrunedExcept  string
+	PruneCalls    int
+	MirrorEntries []domain.MirrorEntry
+	MirrorsErr    error
+	ProjectErr    error
 }
 
 func (f *Factory) For(_ context.Context, p domain.Project, target consts.Target) (domain.ProjectMirror, error) {
@@ -167,4 +169,9 @@ func (f *Factory) Prune(_ context.Context, keep time.Duration, except string) ([
 	f.PrunedKeep, f.PrunedExcept = keep, except
 	f.PruneCalls++
 	return f.StaleRemoved, f.PruneErr
+}
+
+// Mirrors reports the fake project mirrors.
+func (f *Factory) Mirrors(context.Context) ([]domain.MirrorEntry, error) {
+	return f.MirrorEntries, f.MirrorsErr
 }

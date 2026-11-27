@@ -49,6 +49,7 @@ func execute() int {
 			srv.NewDeviceHooks,
 			srv.NewCleaner,
 			srv.NewDiagnostics,
+			srv.NewInventory,
 			cli.New,
 		),
 		fx.Invoke(func(h *cli.Struct) {

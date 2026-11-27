@@ -130,6 +130,7 @@ FWB 会校验它的 engine revision 是否与 WSL 一致，不一致就拒绝运
 | `fwb install-device`                            | 注册或更新 Flutter custom device，每个被桥接的目标一条。                      |
 | `fwb uninstall-device`                          | 移除 Flutter custom device。                                                  |
 | `fwb doctor`                                    | 检查 WSL、PowerShell、Windows 路径、mirrored 网络、mirror 根目录、SDK 缓存和 Android 工具链。 |
+| `fwb list`                                     | 列出 Windows 侧缓存：SDK、项目镜像和清理策略。                                |
 | `fwb clean`                                     | 删除当前项目的 Windows 侧 mirror。                                            |
 | `fwb clean --all`                               | 删除所有项目的 mirror，可在项目目录外执行。                                    |
 | `fwb clean --sdk`                               | 同时删除已下载的 Windows SDK，包括正在用的那份。                              |
@@ -156,6 +157,8 @@ Windows SDK 和项目 mirror 都在 `%LOCALAPPDATA%\fwb`（或 `windows.mirrorRo
 - `fwb clean`：删除当前项目的 mirror。
 - `fwb clean --all`：删除所有项目的 mirror，可在项目目录外执行。
 - `fwb clean --sdk`：同时删除已下载的 Windows SDK。
+
+`fwb list`（别名 `fwb tree`）会列出当前缓存了什么、每个 mirror 上次使用时间，以及下次 prune 会删掉哪些。
 
 每次启动或构建还会顺带 **prune**（回收）fwb 不再需要的东西：
 

@@ -21,6 +21,7 @@ type Struct struct {
 	launcher    *srv.Launcher
 	cleaner     *srv.Cleaner
 	diagnostics *srv.Diagnostics
+	inventory   *srv.Inventory
 	root        *cobra.Command
 	reporter    domain.EventReporter
 }
@@ -32,6 +33,7 @@ func New(
 	launcher *srv.Launcher,
 	cleaner *srv.Cleaner,
 	diagnostics *srv.Diagnostics,
+	inventory *srv.Inventory,
 ) *Struct {
 	if lang := cfg.Get(consts.ConfigKeyLanguage); lang != "" {
 		handler.SetLanguage(lang)
@@ -43,6 +45,7 @@ func New(
 		launcher:    launcher,
 		cleaner:     cleaner,
 		diagnostics: diagnostics,
+		inventory:   inventory,
 		reporter:    handler.NewReporter(),
 	}
 	command.root = command.newRoot()
@@ -93,6 +96,7 @@ func (c *Struct) newRoot() *cobra.Command {
 		c.installDeviceCommand(),
 		c.uninstallDeviceCommand(),
 		c.doctorCommand(),
+		c.listCommand(),
 		c.cleanCommand(),
 		c.versionCommand(),
 	)

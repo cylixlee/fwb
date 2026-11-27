@@ -77,3 +77,20 @@ func (c *Struct) helpCommand() *cobra.Command {
 		},
 	}
 }
+
+func (c *Struct) listCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:     consts.CommandList,
+		Aliases: []string{consts.CommandTree},
+		Short:   handler.Translate(consts.KeyCommandList),
+		Args:    cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			inventory, err := c.inventory.Collect(cmd.Context())
+			if err != nil {
+				return err
+			}
+			printInventory(inventory)
+			return nil
+		},
+	}
+}

@@ -12,13 +12,15 @@ import (
 
 // Provider is an in-memory domain.SDKProvider returning a fixed SDK.
 type Provider struct {
-	SDK        *domain.WindowsSDK
-	Err        error
-	Want       domain.FlutterVersion
-	StaleSDKs  []string
-	PruneErr   error
-	PrunedKeep domain.FlutterVersion
-	PruneCalls int
+	SDK          *domain.WindowsSDK
+	Err          error
+	Want         domain.FlutterVersion
+	StaleSDKs    []string
+	PruneErr     error
+	PrunedKeep   domain.FlutterVersion
+	PruneCalls   int
+	SDKEntries   []domain.SDKEntry
+	InstalledErr error
 }
 
 func (p *Provider) Ensure(_ context.Context, want domain.FlutterVersion, _ domain.EventReporter) (*domain.WindowsSDK, error) {
@@ -28,21 +30,23 @@ func (p *Provider) Ensure(_ context.Context, want domain.FlutterVersion, _ domai
 
 // Store is an in-memory domain.SDKStore.
 type Store struct {
-	RootDir    string
-	RootErr    error
-	CachedSDK  *domain.WindowsSDK
-	Hit        bool
-	Prepared   *domain.WindowsSDK
-	PrepErr    error
-	Marked     int
-	MarkErr    error
-	Digest     string
-	SumErr     error
-	Sums       int
-	StaleSDKs  []string
-	PruneErr   error
-	PrunedKeep domain.FlutterVersion
-	PruneCalls int
+	RootDir      string
+	RootErr      error
+	CachedSDK    *domain.WindowsSDK
+	Hit          bool
+	Prepared     *domain.WindowsSDK
+	PrepErr      error
+	Marked       int
+	MarkErr      error
+	Digest       string
+	SumErr       error
+	Sums         int
+	StaleSDKs    []string
+	PruneErr     error
+	PrunedKeep   domain.FlutterVersion
+	PruneCalls   int
+	SDKEntries   []domain.SDKEntry
+	InstalledErr error
 }
 
 func (s *Store) Root(context.Context) (string, error) { return s.RootDir, s.RootErr }
@@ -98,4 +102,14 @@ func (p *Provider) Prune(_ context.Context, keep domain.FlutterVersion) ([]strin
 	p.PrunedKeep = keep
 	p.PruneCalls++
 	return p.StaleSDKs, p.PruneErr
+}
+
+// Installed reports the fake cached SDKs.
+func (s *Store) Installed(context.Context) ([]domain.SDKEntry, error) {
+	return s.SDKEntries, s.InstalledErr
+}
+
+// Installed reports the fake cached SDKs.
+func (p *Provider) Installed(context.Context) ([]domain.SDKEntry, error) {
+	return p.SDKEntries, p.InstalledErr
 }

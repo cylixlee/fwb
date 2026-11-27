@@ -127,6 +127,7 @@ FWB verifies that its engine revision matches WSL and refuses to run otherwise.
 | `fwb install-device`                            | Register or update the Flutter custom devices, one per bridged target.                  |
 | `fwb uninstall-device`                          | Remove the Flutter custom devices.                                                      |
 | `fwb doctor`                                    | Check WSL, PowerShell, Windows paths, mirrored networking, mirror root, SDK cache, and the Android toolchain. |
+| `fwb list`                                     | List the Windows-side cache: SDKs, project mirrors, and the prune rules.                |
 | `fwb clean`                                     | Remove this project's Windows-side mirror.                                             |
 | `fwb clean --all`                               | Remove the mirror of every project; works outside a project.                                |
 | `fwb clean --sdk`                               | Also remove the downloaded Windows SDKs, including the one in use.                     |
@@ -153,6 +154,8 @@ The Windows SDK and the project mirrors live under `%LOCALAPPDATA%\fwb` (or `win
 - `fwb clean` removes the mirror of the current project.
 - `fwb clean --all` removes every project mirror and works outside a project.
 - `fwb clean --sdk` also removes the downloaded Windows SDKs.
+
+`fwb list` (alias `fwb tree`) shows what is cached right now, when each mirror was last used, and what the next prune will remove.
 
 Every launch or build also **prunes** what fwb no longer needs, so nothing piles up:
 

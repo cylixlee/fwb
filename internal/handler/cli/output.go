@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
+	"strings"
+	"time"
 
 	"golang.org/x/mod/semver"
 
@@ -72,4 +74,51 @@ func buildSetting(info *debug.BuildInfo, key string) string {
 		}
 	}
 	return ""
+}
+
+// printInventory renders the cache listing.
+func printInventory(inventory domain.Inventory) {
+	fmt.Println(handler.Translate(consts.KeyListPrune, int(inventory.KeepMirrors.Hours()/consts.HoursPerDay)))
+	fmt.Println(handler.Translate(consts.KeyListRoot, inventory.Root))
+
+	fmt.Println()
+	fmt.Println(handler.Translate(consts.KeyListSDKHeader))
+	if len(inventory.SDKs) == 0 {
+		fmt.Printf("  %s\n", handler.Translate(consts.KeyListNone))
+	}
+	for _, sdk := range inventory.SDKs {
+		state := handler.Translate(consts.KeyListStale)
+		if sdk.Name == inventory.SDKInUse {
+			state = handler.Translate(consts.KeyListInUse)
+		}
+		fmt.Printf("  %s\t%s\n", sdk.Name, state)
+	}
+
+	fmt.Println()
+	fmt.Println(handler.Translate(consts.KeyListProjectHeader))
+	if len(inventory.Projects) == 0 {
+		fmt.Printf("  %s\n", handler.Translate(consts.KeyListNone))
+	}
+	deadline := time.Now().Add(-inventory.KeepMirrors)
+	for _, project := range inventory.Projects {
+		used := handler.Translate(consts.KeyListNever)
+		if project.HasUsed {
+			used = project.Used.Local().Format(consts.TimestampFormat)
+		}
+		var states []string
+		if project.Path == inventory.CurrentPath {
+			states = append(states, handler.Translate(consts.KeyListCurrent))
+		}
+		if inventory.KeepMirrors > 0 && (!project.HasUsed || project.Used.Before(deadline)) {
+			states = append(states, handler.Translate(consts.KeyListStale))
+		}
+		line := fmt.Sprintf("  %s\t%s", project.Name, used)
+		if len(states) > 0 {
+			line += "\t" + strings.Join(states, consts.ListSeparator)
+		}
+		fmt.Println(line)
+	}
+
+	fmt.Println()
+	fmt.Println(handler.Translate(consts.KeyListPubCache, inventory.PubCache))
 }

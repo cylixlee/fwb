@@ -190,3 +190,6 @@ const (
 
 // WSLMountPrefix marks paths that live on a Windows drive inside WSL.
 const WSLMountPrefix = "/mnt/"
+
+// TimestampFormat is the layout of the dates fwb prints.
+const TimestampFormat = "2006-01-02 15:04"

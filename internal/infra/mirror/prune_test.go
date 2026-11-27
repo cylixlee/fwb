@@ -132,3 +132,52 @@ func TestTouchWritesTheUsedMarker(t *testing.T) {
 		t.Errorf("marker time = %v, want now", used)
 	}
 }
+
+func TestMirrorsListsNewestUseFirst(t *testing.T) {
+	projects, f := projectsRoot(t)
+	addMirror(t, projects, "old", time.Now().Add(-48*time.Hour))
+	newest := addMirror(t, projects, "newest", time.Now())
+	addMirror(t, projects, "middle", time.Now().Add(-24*time.Hour))
+
+	mirrors, err := f.Mirrors(context.Background())
+	if err != nil {
+		t.Fatalf("Mirrors() error = %v", err)
+	}
+	if len(mirrors) != 3 {
+		t.Fatalf("mirrors = %v, want 3", mirrors)
+	}
+	if mirrors[0].Path != newest {
+		t.Errorf("first = %s, want the most recently used mirror", mirrors[0].Path)
+	}
+	if !mirrors[0].HasUsed || time.Since(mirrors[0].Used) > time.Minute {
+		t.Errorf("used = %v (has %v), want now", mirrors[0].Used, mirrors[0].HasUsed)
+	}
+}
+
+func TestMirrorsTrustsTheMarkerContent(t *testing.T) {
+	projects, f := projectsRoot(t)
+	path := filepath.Join(projects, "copied")
+	meta := filepath.Join(path, consts.MetaDirectoryName)
+	if err := os.MkdirAll(meta, consts.DirectoryPermissions); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	used := time.Now().Add(-40 * 24 * time.Hour)
+	if err := os.WriteFile(filepath.Join(meta, consts.UsedMarkerFileName),
+		[]byte(used.UTC().Format(time.RFC3339)), consts.FilePermissions); err != nil {
+		t.Fatalf("write marker: %v", err)
+	}
+
+	mirrors, err := f.Mirrors(context.Background())
+	if err != nil {
+		t.Fatalf("Mirrors() error = %v", err)
+	}
+	if len(mirrors) != 1 || !mirrors[0].HasUsed {
+		t.Fatalf("mirrors = %v", mirrors)
+	}
+	if mirrors[0].Used.Sub(used).Abs() > time.Second {
+		t.Errorf("used = %v, want the marker content %v (not the file mtime)", mirrors[0].Used, used)
+	}
+	if removed, err := f.Prune(context.Background(), 14*24*time.Hour, ""); err != nil || len(removed) != 1 {
+		t.Fatalf("Prune() = %v, %v; want the copied mirror pruned", removed, err)
+	}
+}

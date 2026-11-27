@@ -14,6 +14,8 @@ const (
 	CommandInstallDevice   = "install-device"
 	CommandUninstallDevice = "uninstall-device"
 	CommandDoctor          = "doctor"
+	CommandList            = "list"
+	CommandTree            = "tree"
 	CommandClean           = "clean"
 
 	ConfigCommandSet   = "set"
