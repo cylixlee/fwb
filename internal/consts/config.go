@@ -8,6 +8,5 @@ const (
 	ConfigKeyWindowsStorageURL = "windows.storageBaseUrl"
 	ConfigKeySyncExtra         = "sync.extra"
 	ConfigKeyDeviceID          = "device.id"
-	ConfigKeyLogLevel          = "log.level"
 	ConfigKeyLanguage          = "i18n.lang"
 )

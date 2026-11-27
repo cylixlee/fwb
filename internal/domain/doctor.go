@@ -13,8 +13,3 @@ type DoctorEntry struct {
 type DoctorReport struct {
 	Entries []DoctorEntry
 }
-
-// Add appends an entry.
-func (r *DoctorReport) Add(level consts.DoctorLevel, code string, args ...any) {
-	r.Entries = append(r.Entries, DoctorEntry{Level: level, Code: code, Args: args})
-}

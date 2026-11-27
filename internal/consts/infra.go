@@ -97,8 +97,7 @@ const (
 
 	PartFileSuffix = ".part"
 
-	DefaultChannel  = "stable"
-	DefaultLogLevel = "info"
+	DefaultChannel = "stable"
 )
 
 // Source files and directories copied to the mirror.

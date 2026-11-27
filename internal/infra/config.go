@@ -21,7 +21,6 @@ var defaults = map[string]string{
 	consts.ConfigKeyWindowsStorageURL: "",
 	consts.ConfigKeySyncExtra:         "",
 	consts.ConfigKeyDeviceID:          consts.DefaultDeviceID,
-	consts.ConfigKeyLogLevel:          consts.DefaultLogLevel,
 	consts.ConfigKeyLanguage:          "",
 }
 

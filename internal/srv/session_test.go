@@ -1,0 +1,81 @@
+package srv
+
+import (
+	"context"
+	"testing"
+
+	"github.com/cylixlee/fwb/internal/srv/test"
+)
+
+func TestStopSessionIgnoresMissingPID(t *testing.T) {
+	host := test.NewHost()
+	m := &test.Mirror{}
+
+	stopSession(context.Background(), host, m)
+	if len(host.Stopped) != 0 {
+		t.Fatalf("stopped = %v, want nothing", host.Stopped)
+	}
+	if m.Clears != 0 {
+		t.Errorf("ClearSession called %d times without a session", m.Clears)
+	}
+}
+
+func TestStopSessionTerminatesRecordedPID(t *testing.T) {
+	host := test.NewHost()
+	m := &test.Mirror{PID: 4242, Session: true}
+
+	stopSession(context.Background(), host, m)
+	if len(host.Stopped) != 1 || host.Stopped[0] != 4242 {
+		t.Fatalf("stopped = %v, want [4242]", host.Stopped)
+	}
+	if m.Session {
+		t.Errorf("session file was not cleared")
+	}
+}
+
+func TestStopSessionIgnoresCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	host := test.NewHost()
+	stopSession(ctx, host, &test.Mirror{PID: 7, Session: true})
+	if len(host.Stopped) != 1 {
+		t.Fatalf("stopped = %v, want [7]", host.Stopped)
+	}
+	if host.StopCtxs[0] != nil {
+		t.Errorf("the stop call inherited the canceled context: %v", host.StopCtxs[0])
+	}
+}
+
+func TestLaunchStopsPreviousSessionBeforeStarting(t *testing.T) {
+	f := newLaunchFixture(currentMirror())
+	f.mirror.PID = 4242
+	f.mirror.Session = true
+
+	if err := f.launch(""); err != nil {
+		t.Fatalf("Launch() error = %v", err)
+	}
+	if len(f.host.Stopped) != 1 || f.host.Stopped[0] != 4242 {
+		t.Fatalf("stopped = %v, want [4242]", f.host.Stopped)
+	}
+	if len(f.host.Runs) != 1 {
+		t.Errorf("ran %d times, want 1", len(f.host.Runs))
+	}
+}
+
+func TestLaunchStopsAppWhenRunFails(t *testing.T) {
+	f := newLaunchFixture(currentMirror())
+	f.mirror.PID = 4242
+	f.mirror.Session = true
+	f.host.RunErr = test.ErrInjected
+
+	if err := f.launch(""); err == nil {
+		t.Fatal("Launch() succeeded, want error")
+	}
+	if len(f.host.Stopped) == 0 {
+		t.Fatal("the session was not stopped after the app failed")
+	}
+	if f.mirror.Session {
+		t.Errorf("session file was not cleared")
+	}
+}
