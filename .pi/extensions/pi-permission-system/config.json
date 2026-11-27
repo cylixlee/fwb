@@ -8,7 +8,8 @@
       "*": "allow"
     },
     "external_directory": {
-      "*": "deny"
+      "*": "deny",
+      "~/flutter/*": "allow"
     },
     "bash": {
       "*": "ask",
