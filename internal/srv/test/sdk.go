@@ -12,9 +12,13 @@ import (
 
 // Provider is an in-memory domain.SDKProvider returning a fixed SDK.
 type Provider struct {
-	SDK  *domain.WindowsSDK
-	Err  error
-	Want domain.FlutterVersion
+	SDK        *domain.WindowsSDK
+	Err        error
+	Want       domain.FlutterVersion
+	StaleSDKs  []string
+	PruneErr   error
+	PrunedKeep domain.FlutterVersion
+	PruneCalls int
 }
 
 func (p *Provider) Ensure(_ context.Context, want domain.FlutterVersion, _ domain.EventReporter) (*domain.WindowsSDK, error) {
@@ -24,17 +28,21 @@ func (p *Provider) Ensure(_ context.Context, want domain.FlutterVersion, _ domai
 
 // Store is an in-memory domain.SDKStore.
 type Store struct {
-	RootDir   string
-	RootErr   error
-	CachedSDK *domain.WindowsSDK
-	Hit       bool
-	Prepared  *domain.WindowsSDK
-	PrepErr   error
-	Marked    int
-	MarkErr   error
-	Digest    string
-	SumErr    error
-	Sums      int
+	RootDir    string
+	RootErr    error
+	CachedSDK  *domain.WindowsSDK
+	Hit        bool
+	Prepared   *domain.WindowsSDK
+	PrepErr    error
+	Marked     int
+	MarkErr    error
+	Digest     string
+	SumErr     error
+	Sums       int
+	StaleSDKs  []string
+	PruneErr   error
+	PrunedKeep domain.FlutterVersion
+	PruneCalls int
 }
 
 func (s *Store) Root(context.Context) (string, error) { return s.RootDir, s.RootErr }
@@ -76,4 +84,18 @@ func WriteSDK(t *testing.T, root string) string {
 		t.Fatalf("write flutter.bat: %v", err)
 	}
 	return root
+}
+
+// Prune pretends to remove the unused SDKs.
+func (s *Store) Prune(_ context.Context, keep domain.FlutterVersion) ([]string, error) {
+	s.PrunedKeep = keep
+	s.PruneCalls++
+	return s.StaleSDKs, s.PruneErr
+}
+
+// Prune pretends to remove the unused SDKs.
+func (p *Provider) Prune(_ context.Context, keep domain.FlutterVersion) ([]string, error) {
+	p.PrunedKeep = keep
+	p.PruneCalls++
+	return p.StaleSDKs, p.PruneErr
 }

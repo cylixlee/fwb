@@ -23,6 +23,8 @@ const (
 	EventAndroidStarting      = "android.starting"
 	EventAndroidEmulator      = "android.emulator"
 	EventAndroidLog           = "android.log"
+	EventMirrorPruned         = "mirror.pruned"
+	EventSDKPruned            = "sdk.pruned"
 	ProgressSDKDownload       = "sdk.download"
 )
 
@@ -41,6 +43,7 @@ const (
 	DoctorMirroredFailure     = "doctor.mirrored.err"
 	DoctorMirrorRoot          = "doctor.mirrorroot"
 	DoctorMirrorRootFailure   = "doctor.mirrorroot.err"
+	DoctorMirrorRootWSL       = "doctor.mirrorroot.wsl"
 	DoctorOverride            = "doctor.override"
 	DoctorSDKCached           = "doctor.sdk.cached"
 	DoctorSDKMissing          = "doctor.sdk.missing"

@@ -36,6 +36,10 @@ func (l *Launcher) prepare(ctx context.Context, target consts.Target, out io.Wri
 	if err != nil {
 		return nil, err
 	}
+	// Bookkeeping: mark this project as used and drop the mirrors of projects
+	// nobody touched for a while. Neither failure may break the launch.
+	_ = m.Touch()
+	pruneStale(ctx, l.cfg, l.mirrors, m.Path(), rep)
 	want, err := l.flutter.Version(ctx)
 	if err != nil {
 		return nil, err
@@ -45,6 +49,10 @@ func (l *Launcher) prepare(ctx context.Context, target consts.Target, out io.Wri
 	windowsSDK, err := l.sdks.Ensure(ctx, want, rep)
 	if err != nil {
 		return nil, err
+	}
+	// Keep the SDK that WSL is using and drop the ones left by earlier versions.
+	if removed, err := l.sdks.Prune(ctx, want); err == nil && len(removed) > 0 {
+		rep.Event(consts.EventSDKPruned, len(removed))
 	}
 	fingerprint, err := m.Fingerprint(want.EngineRevision)
 	if err != nil {

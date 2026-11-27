@@ -128,7 +128,8 @@ FWB verifies that its engine revision matches WSL and refuses to run otherwise.
 | `fwb uninstall-device`                          | Remove the Flutter custom devices.                                                      |
 | `fwb doctor`                                    | Check WSL, PowerShell, Windows paths, mirrored networking, mirror root, SDK cache, and the Android toolchain. |
 | `fwb clean`                                     | Remove this project's Windows-side mirror.                                             |
-| `fwb clean --sdk`                               | Also remove downloaded Windows SDKs.                                                   |
+| `fwb clean --all`                               | Remove the mirror of every project; works outside a project.                                |
+| `fwb clean --sdk`                               | Also remove the downloaded Windows SDKs, including the one in use.                     |
 | `fwb config set <key> <value>`                  | Persist a setting.                                                                     |
 | `fwb config get <key>` / `fwb config get --all` | Print one setting or all effective settings.                                           |
 | `fwb config unset <key>`                        | Remove a persisted setting.                                                            |
@@ -137,6 +138,28 @@ FWB verifies that its engine revision matches WSL and refuses to run otherwise.
 | `fwb help [command]`                            | Show help.                                                                             |
 
 `ping`, `install`, `uninstall`, `launch`, `build`, and `forward` are hidden hooks used by Flutter and by the tests; `fwb build <target>` builds without running.
+
+## Cache
+
+The Windows SDK and the project mirrors live under `%LOCALAPPDATA%\fwb` (or `windows.mirrorRoot`), one mirror directory per project:
+
+```
+%LOCALAPPDATA%\fwb\
+  projects\<slug>-<hash>\   sources, build output, .fwb state
+  sdk\<version>-<channel>\  the Windows Flutter SDK matching WSL
+  pub-cache\                reused by the native build
+```
+
+- `fwb clean` removes the mirror of the current project.
+- `fwb clean --all` removes every project mirror and works outside a project.
+- `fwb clean --sdk` also removes the downloaded Windows SDKs.
+
+Every launch or build also **prunes** what fwb no longer needs, so nothing piles up:
+
+- project mirrors nobody used for `mirror.keepDays` days (default 14, `0` disables it). Each use refreshes a `last-used` marker in `<mirror>/.fwb/`, and that marker, not directory timestamps, is what the cleanup trusts;
+- Windows SDKs that do not match the WSL Flutter version, i.e. everything except the one currently in use.
+
+`clean` is the explicit opposite: it removes what *you* ask for, including the SDK cache with `--sdk`, even if it is the one in use.
 
 ## Configuration
 
@@ -155,6 +178,7 @@ FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d windows
 | `windows.pubCache`       | Windows pub cache used for the native build. Default `<mirrorRoot>\pub-cache`.                            |
 | `windows.storageBaseUrl` | Flutter artifact base URL. Defaults to `FLUTTER_STORAGE_BASE_URL`, then `https://storage.googleapis.com`. |
 | `sync.extra`             | Comma-separated extra project directories to copy into the mirror.                                        |
+| `mirror.keepDays`        | Days an unused project mirror survives before fwb prunes it. `0` disables the cleanup. Default `14`.       |
 | `android.device`         | Serial of the Android target to use when several are connected. Default: the only connected target.       |
 | `android.avd`            | AVD to boot when no Android target is connected. Default: the only installed AVD.                         |
 | `i18n.lang`              | UI language: `en` or `zh-CN`. Empty selects from the system locale.                                       |

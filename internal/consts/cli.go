@@ -77,8 +77,9 @@ const (
 	KeyDeviceHintEnable     = "device.hint.enable"
 	KeyDeviceHintNext       = "device.hint.next"
 
-	KeyCleanMirror = "clean.mirror"
-	KeyCleanSDK    = "clean.sdk"
+	KeyCleanMirror  = "clean.mirror"
+	KeyCleanSDK     = "clean.sdk"
+	KeyCleanFlagAll = "cli.flag.cleanAll"
 
 	KeyBuildDone = "build.done"
 

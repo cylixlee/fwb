@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"io"
+	"time"
 
 	"github.com/cylixlee/fwb/internal/consts"
 )
@@ -101,11 +102,15 @@ type SDKStore interface {
 	Prepare(ctx context.Context, v FlutterVersion) (*WindowsSDK, error)
 	MarkReady(ctx context.Context, v FlutterVersion) error
 	Checksum(path string) (string, error)
+	// Prune removes the cached SDKs that are not keep, and returns their paths.
+	Prune(ctx context.Context, keep FlutterVersion) ([]string, error)
 }
 
 // SDKProvider provisions the Windows SDK that matches a WSL Flutter version.
 type SDKProvider interface {
 	Ensure(ctx context.Context, want FlutterVersion, rep EventReporter) (*WindowsSDK, error)
+	// Prune removes the cached SDKs that do not match keep.
+	Prune(ctx context.Context, keep FlutterVersion) ([]string, error)
 }
 
 // ProjectMirror is the Windows-side project mirror of one target.
@@ -116,6 +121,9 @@ type ProjectMirror interface {
 	LogFile() string
 	SessionPID() (int, bool)
 	ClearSession()
+	// Touch records that the mirror was used just now, so pruning can tell an
+	// active project from an abandoned one.
+	Touch() error
 	Stage(localPath string) error
 	Sync() error
 	Fingerprint(engineRevision string) (string, error)
@@ -138,6 +146,11 @@ type ProjectMirrorFactory interface {
 	// of target.
 	Current(ctx context.Context, target consts.Target) (ProjectMirror, error)
 	Root(ctx context.Context) (string, error)
+	// RemoveAll deletes every project mirror and returns their paths.
+	RemoveAll(ctx context.Context) ([]string, error)
+	// Prune deletes the mirrors that were not used within keep, skipping the one
+	// at except. It returns the paths it removed.
+	Prune(ctx context.Context, keep time.Duration, except string) ([]string, error)
 }
 
 // DeviceRepository persists custom-device definitions.

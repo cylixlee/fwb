@@ -2,6 +2,7 @@ package srv
 
 import (
 	"context"
+	"strings"
 
 	"github.com/cylixlee/fwb/internal/consts"
 	"github.com/cylixlee/fwb/internal/domain"
@@ -130,9 +131,14 @@ func (p *probes) network() ([]domain.DoctorEntry, bool) {
 func (p *probes) mirrorRoot() ([]domain.DoctorEntry, bool) {
 	var e entries
 	root, err := p.diagnostics.mirrors.Root(p.ctx)
-	if err != nil {
+	switch {
+	case err != nil:
 		e.warn(consts.DoctorMirrorRootFailure, err)
-	} else {
+	case !strings.HasPrefix(root, consts.WSLMountPrefix):
+		// Native builds run on Windows, and gradle/cmake cannot work on a\\wsl$
+		// path, so a WSL mirror root only serves clean and doctor.
+		e.warn(consts.DoctorMirrorRootWSL, root)
+	default:
 		e.ok(consts.DoctorMirrorRoot, root)
 	}
 	return e.list, false

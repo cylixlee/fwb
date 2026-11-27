@@ -21,6 +21,7 @@
   "cli.flag.version": "打印版本",
   "cli.flag.all": "列出全部配置",
   "cli.flag.sdk": "同时删除已下载的 Windows Flutter SDK",
+  "cli.flag.cleanAll": "清理所有项目的镜像，而不只是当前项目",
   "cli.usage": "用法",
   "cli.availableCommands": "可用命令",
   "cli.flags": "选项",
@@ -52,6 +53,7 @@
 
   "clean.mirror": "已删除 %s",
   "clean.sdk": "已删除 %s",
+  "mirror.pruned": "已清理 %d 个长期未使用的项目镜像",
 
   "build.done": "已构建 %s",
 
@@ -72,6 +74,7 @@
   "doctor.mirrored.err": "无法读取 WSL 网络模式：%v",
   "doctor.mirrorroot": "mirror 根目录 %s",
   "doctor.mirrorroot.err": "无法解析 mirror 根目录：%v",
+  "doctor.mirrorroot.wsl": "mirror 根目录 %s 位于 WSL 文件系统；原生构建需要 Windows 路径，请把 windows.mirrorRoot 指向 Windows 目录",
   "doctor.override": "windows.flutter 覆盖 %s",
   "doctor.sdk.cached": "Windows SDK 已缓存：%s",
   "doctor.sdk.missing": "Windows SDK 尚未下载，首次启动时会自动下载",
@@ -97,6 +100,7 @@
   "sdk.downloading": "Windows Flutter SDK %s（%s）未就绪，准备下载",
   "sdk.extracting": "解压到 %s",
   "sdk.ready": "Flutter SDK 就绪",
+  "sdk.pruned": "已清理 %d 个不再被 WSL Flutter 使用的 Windows SDK",
   "progress.sdk.download": "Flutter SDK %s",
   "progress.line": "%s %d%%（%s/%s）",
 

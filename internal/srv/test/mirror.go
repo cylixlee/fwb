@@ -2,6 +2,7 @@ package test
 
 import (
 	"context"
+	"time"
 
 	"github.com/cylixlee/fwb/internal/consts"
 	"github.com/cylixlee/fwb/internal/domain"
@@ -9,14 +10,21 @@ import (
 
 // Factory is an in-memory domain.ProjectMirrorFactory returning a fixed mirror.
 type Factory struct {
-	Mirror     domain.ProjectMirror
-	CurrentErr error
-	RootDir    string
-	RootErr    error
-	Targets    []consts.Target
-	ProjectDir string
-	ForErr     error
-	ProjectErr error
+	Mirror       domain.ProjectMirror
+	CurrentErr   error
+	RootDir      string
+	RootErr      error
+	Targets      []consts.Target
+	ProjectDir   string
+	ForErr       error
+	AllRemoved   []string
+	RemoveAllErr error
+	StaleRemoved []string
+	PruneErr     error
+	PrunedKeep   time.Duration
+	PrunedExcept string
+	PruneCalls   int
+	ProjectErr   error
 }
 
 func (f *Factory) For(_ context.Context, p domain.Project, target consts.Target) (domain.ProjectMirror, error) {
@@ -59,6 +67,7 @@ type Mirror struct {
 	PID      int
 	Session  bool
 	Clears   int
+	Touches  int
 	Staged   string
 	StageErr error
 
@@ -141,3 +150,21 @@ func (m *Mirror) Remove() error {
 
 // LogFile is where the fake mirror keeps the device log.
 func (m *Mirror) LogFile() string { return m.Log }
+
+// Touch records a use of the fake mirror.
+func (m *Mirror) Touch() error {
+	m.Touches++
+	return nil
+}
+
+// RemoveAll pretends to delete every project mirror.
+func (f *Factory) RemoveAll(context.Context) ([]string, error) {
+	return f.AllRemoved, f.RemoveAllErr
+}
+
+// Prune pretends to delete the unused project mirrors.
+func (f *Factory) Prune(_ context.Context, keep time.Duration, except string) ([]string, error) {
+	f.PrunedKeep, f.PrunedExcept = keep, except
+	f.PruneCalls++
+	return f.StaleRemoved, f.PruneErr
+}

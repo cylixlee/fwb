@@ -69,6 +69,7 @@ func (h *DeviceHooks) Install(ctx context.Context, target consts.Target, localPa
 	if err != nil {
 		return err
 	}
+	_ = m.Touch()
 	return m.Stage(localPath)
 }
 

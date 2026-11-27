@@ -102,3 +102,21 @@ func TestBuildFailsWhenTheArtifactNeverAppears(t *testing.T) {
 		t.Errorf("state saved without an artifact: %+v", m.Saved)
 	}
 }
+
+func TestBuildPrunesTheSDKsWSLNoLongerUses(t *testing.T) {
+	f := newLaunchFixture(androidMirror())
+	f.sdks.StaleSDKs = []string{"/sdk/3.35.0-stable"}
+
+	if _, err := f.build(consts.TargetAndroid); err != nil {
+		t.Fatalf("Build() error = %v", err)
+	}
+	if f.sdks.PruneCalls != 1 {
+		t.Fatalf("pruned %d times, want 1", f.sdks.PruneCalls)
+	}
+	if f.sdks.PrunedKeep.Framework != launchVersion.Framework || f.sdks.PrunedKeep.Channel != launchVersion.Channel {
+		t.Errorf("kept %+v, want %+v", f.sdks.PrunedKeep, launchVersion)
+	}
+	if !f.rep.Has(consts.EventSDKPruned) {
+		t.Errorf("events = %v, want %s", f.rep.Events, consts.EventSDKPruned)
+	}
+}

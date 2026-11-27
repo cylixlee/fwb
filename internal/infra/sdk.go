@@ -5,9 +5,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/cylixlee/fwb/internal/consts"
 	"github.com/cylixlee/fwb/internal/domain"
@@ -110,4 +112,35 @@ func (s *sdkStore) Checksum(path string) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// Prune removes the cached SDKs that do not match keep.
+func (s *sdkStore) Prune(ctx context.Context, keep domain.FlutterVersion) ([]string, error) {
+	root, err := s.Root(ctx)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	keepName := sdkDirName(keep)
+	var removed []string
+	for _, entry := range entries {
+		if !entry.IsDir() || entry.Name() == keepName || strings.HasPrefix(entry.Name(), consts.HiddenPathPrefix) {
+			continue
+		}
+		if entry.Name() == consts.SDKDownloadsDirectory {
+			continue
+		}
+		path := filepath.Join(root, entry.Name())
+		if err := fsx.RemoveTree(path); err != nil {
+			return removed, err
+		}
+		removed = append(removed, path)
+	}
+	return removed, nil
 }

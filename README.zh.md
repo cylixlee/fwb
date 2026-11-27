@@ -131,7 +131,8 @@ FWB 会校验它的 engine revision 是否与 WSL 一致，不一致就拒绝运
 | `fwb uninstall-device`                          | 移除 Flutter custom device。                                                  |
 | `fwb doctor`                                    | 检查 WSL、PowerShell、Windows 路径、mirrored 网络、mirror 根目录、SDK 缓存和 Android 工具链。 |
 | `fwb clean`                                     | 删除当前项目的 Windows 侧 mirror。                                            |
-| `fwb clean --sdk`                               | 同时删除已下载的 Windows SDK。                                                |
+| `fwb clean --all`                               | 删除所有项目的 mirror，可在项目目录外执行。                                    |
+| `fwb clean --sdk`                               | 同时删除已下载的 Windows SDK，包括正在用的那份。                              |
 | `fwb config set <key> <value>`                  | 持久化设置。                                                                  |
 | `fwb config get <key>` / `fwb config get --all` | 打印单个或全部生效设置。                                                      |
 | `fwb config unset <key>`                        | 删除已持久化的设置。                                                          |
@@ -140,6 +141,28 @@ FWB 会校验它的 engine revision 是否与 WSL 一致，不一致就拒绝运
 | `fwb help [command]`                            | 显示帮助。                                                                    |
 
 `ping`、`install`、`uninstall`、`launch`、`build`、`forward` 是 Flutter 和测试用到的隐藏 hook；其中 `fwb build <target>` 可以只构建、不运行。
+
+## 缓存
+
+Windows SDK 和项目 mirror 都在 `%LOCALAPPDATA%\fwb`（或 `windows.mirrorRoot`）下，一个项目一个 mirror 目录：
+
+```
+%LOCALAPPDATA%\fwb\
+  projects\<slug>-<hash>\   源码、构建产物、.fwb 状态
+  sdk\<version>-<channel>\  与 WSL 同版本的 Windows Flutter SDK
+  pub-cache\                原生构建复用
+```
+
+- `fwb clean`：删除当前项目的 mirror。
+- `fwb clean --all`：删除所有项目的 mirror，可在项目目录外执行。
+- `fwb clean --sdk`：同时删除已下载的 Windows SDK。
+
+每次启动或构建还会顺带 **prune**（回收）fwb 不再需要的东西：
+
+- 超过 `mirror.keepDays` 天没被用过的项目 mirror（默认 14 天，`0` 关闭）。每次使用都会刷新 `<mirror>/.fwb/` 里的 `last-used` 标记，回收依据的是这个标记，而不是目录时间戳；
+- 与 WSL Flutter 版本不匹配的 Windows SDK，也就是除了当前正在用的那份以外全部清掉。
+
+`clean` 则是显式删除：用户要删什么就删什么，`--sdk` 连正在用的 SDK 缓存一起删。
 
 ## 配置
 
@@ -158,6 +181,7 @@ FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d windows
 | `windows.pubCache`       | 原生构建使用的 Windows pub cache，默认 `<mirrorRoot>\pub-cache`。                              |
 | `windows.storageBaseUrl` | Flutter 产物基地址。默认取 `FLUTTER_STORAGE_BASE_URL`，否则 `https://storage.googleapis.com`。 |
 | `sync.extra`             | 额外同步到 mirror 的项目目录，逗号分隔。                                                       |
+| `mirror.keepDays`        | 项目 mirror 闲置多少天后自动清理。`0` 表示不清理。默认 `14`。                                  |
 | `android.device`         | 连接了多个 Android 目标时，指定要用的 serial。默认：唯一连接的目标。                           |
 | `android.avd`            | 没有 Android 目标连接时启动哪个 AVD。默认：唯一安装的 AVD。                                     |
 | `i18n.lang`              | UI 语言：`en` 或 `zh-CN`。留空时按系统 locale 选择。                                           |

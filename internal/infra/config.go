@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/cylixlee/fwb/internal/domain"
@@ -20,6 +21,7 @@ var defaults = map[string]string{
 	consts.ConfigKeyWindowsPubCache:   "",
 	consts.ConfigKeyWindowsStorageURL: "",
 	consts.ConfigKeySyncExtra:         "",
+	consts.ConfigKeyMirrorKeepDays:    strconv.Itoa(consts.DefaultMirrorKeepDays),
 	consts.ConfigKeyLanguage:          "",
 }
 

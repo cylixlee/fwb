@@ -181,3 +181,12 @@ const (
 	BuildSettingVCSRevision = "vcs.revision"
 	VCSRevisionShortLength  = 12
 )
+
+// Cache housekeeping defaults.
+const (
+	DefaultMirrorKeepDays = 14
+	HoursPerDay           = 24
+)
+
+// WSLMountPrefix marks paths that live on a Windows drive inside WSL.
+const WSLMountPrefix = "/mnt/"

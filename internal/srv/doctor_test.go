@@ -25,7 +25,7 @@ func newDoctorFixture(kv ...string) *doctorFixture {
 		cfg:     test.NewConfig(kv...),
 		host:    test.NewHost(),
 		flutter: &test.Flutter{Current: launchVersion},
-		mirrors: &test.Factory{RootDir: "/mirror/root", ProjectDir: "/project"},
+		mirrors: &test.Factory{RootDir: "/mnt/c/Users/u/AppData/Local/fwb", ProjectDir: "/project"},
 		sdks: &test.Store{
 			CachedSDK: &domain.WindowsSDK{FlutterRoot: "/mirror/root/sdk/3.35.0-stable/flutter"},
 			Hit:       true,
@@ -161,5 +161,18 @@ func TestCollectReportsSDKOverride(t *testing.T) {
 	f = newDoctorFixture()
 	if report := f.collect(); hasCode(report, consts.DoctorOverride) {
 		t.Errorf("codes = %v, want no override entry", codes(report))
+	}
+}
+
+func TestCollectWarnsAboutAWSLMirrorRoot(t *testing.T) {
+	f := newDoctorFixture()
+	f.mirrors.RootDir = "/home/u/.cache/fwb"
+
+	report := f.collect()
+	if !hasCode(report, consts.DoctorMirrorRootWSL) {
+		t.Fatalf("codes = %v, want the WSL filesystem warning", codes(report))
+	}
+	if hasCode(report, consts.DoctorMirrorRoot) {
+		t.Errorf("codes = %v, want no plain mirror root entry", codes(report))
 	}
 }

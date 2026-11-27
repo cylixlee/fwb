@@ -11,3 +11,9 @@ const (
 	ConfigKeyAndroidAvd        = "android.avd"
 	ConfigKeyLanguage          = "i18n.lang"
 )
+
+// Cache housekeeping settings.
+const (
+	// ConfigKeyMirrorKeepDays is how many days an unused project mirror lives.
+	ConfigKeyMirrorKeepDays = "mirror.keepDays"
+)

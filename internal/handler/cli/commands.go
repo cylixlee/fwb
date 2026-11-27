@@ -9,6 +9,7 @@ import (
 
 	"github.com/cylixlee/fwb/internal/consts"
 	"github.com/cylixlee/fwb/internal/handler"
+	"github.com/cylixlee/fwb/internal/srv"
 )
 
 func (c *Struct) doctorCommand() *cobra.Command {
@@ -33,21 +34,22 @@ func (c *Struct) cleanCommand() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			withSDK, _ := cmd.Flags().GetBool(consts.FlagSDK)
-			removed, err := c.cleaner.Clean(cmd.Context(), withSDK)
+			all, _ := cmd.Flags().GetBool(consts.FlagAll)
+			report, err := c.cleaner.Clean(cmd.Context(), srv.CleanOptions{All: all, WithSDK: withSDK})
 			if err != nil {
 				return err
 			}
-			for i, path := range removed {
-				if i == 0 {
-					fmt.Println(handler.Translate(consts.KeyCleanMirror, path))
-				} else {
-					fmt.Println(handler.Translate(consts.KeyCleanSDK, path))
-				}
+			for _, path := range report.Mirrors {
+				fmt.Println(handler.Translate(consts.KeyCleanMirror, path))
+			}
+			if report.SDK != "" {
+				fmt.Println(handler.Translate(consts.KeyCleanSDK, report.SDK))
 			}
 			return nil
 		},
 	}
 	clean.Flags().Bool(consts.FlagSDK, false, handler.Translate(consts.KeyCleanFlagSDK))
+	clean.Flags().Bool(consts.FlagAll, false, handler.Translate(consts.KeyCleanFlagAll))
 	return clean
 }
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/cylixlee/fwb/internal/consts"
@@ -60,4 +61,14 @@ func (m *projectMirror) Remove() error {
 		return domain.WrapError(consts.ErrorCodeProjectRemove, err, m.root)
 	}
 	return nil
+}
+
+// Touch records when the mirror was last used.
+func (m *projectMirror) Touch() error {
+	if err := os.MkdirAll(m.metaDir(), consts.DirectoryPermissions); err != nil {
+		return err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	return os.WriteFile(filepath.Join(m.metaDir(), consts.UsedMarkerFileName),
+		[]byte(now), consts.FilePermissions)
 }

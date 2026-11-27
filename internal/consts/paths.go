@@ -63,3 +63,11 @@ const (
 // DevicePlatformLinuxX64 is the only platform Flutter's custom-device config
 // allows.
 const DevicePlatformLinuxX64 = "linux-x64"
+
+// Mirror housekeeping.
+const (
+	// UsedMarkerFileName records the last time a mirror was used, so the cache
+	// can be pruned without trusting directory timestamps.
+	UsedMarkerFileName = "last-used"
+	HiddenPathPrefix   = "."
+)

@@ -21,6 +21,7 @@
   "cli.flag.version": "print the version",
   "cli.flag.all": "list all settings",
   "cli.flag.sdk": "also remove the downloaded Windows Flutter SDK",
+  "cli.flag.cleanAll": "remove the mirror of every project, not only this one",
   "cli.usage": "Usage",
   "cli.availableCommands": "Available Commands",
   "cli.flags": "Flags",
@@ -52,6 +53,7 @@
 
   "clean.mirror": "removed %s",
   "clean.sdk": "removed %s",
+  "mirror.pruned": "removed %d unused project mirrors",
 
   "build.done": "built %s",
 
@@ -72,6 +74,7 @@
   "doctor.mirrored.err": "cannot read the WSL networking mode: %v",
   "doctor.mirrorroot": "mirror root %s",
   "doctor.mirrorroot.err": "cannot resolve the mirror root: %v",
+  "doctor.mirrorroot.wsl": "mirror root %s lives on the WSL filesystem; native builds need a Windows path, set windows.mirrorRoot to a Windows directory",
   "doctor.override": "windows.flutter override %s",
   "doctor.sdk.cached": "Windows SDK cached at %s",
   "doctor.sdk.missing": "Windows SDK not downloaded yet; the first launch downloads it",
@@ -97,6 +100,7 @@
   "sdk.downloading": "Flutter SDK %s (%s) is missing; downloading",
   "sdk.extracting": "extracting to %s",
   "sdk.ready": "Flutter SDK is ready",
+  "sdk.pruned": "removed %d Windows SDKs no longer used by WSL Flutter",
   "progress.sdk.download": "Flutter SDK %s",
   "progress.line": "%s %d%% (%s/%s)",
 

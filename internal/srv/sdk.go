@@ -130,3 +130,8 @@ func (p *sdkProvider) download(ctx context.Context, url, archive string, gauge d
 	}()
 	return p.downloader.File(ctx, url, archive, gauge.Update)
 }
+
+// Prune removes the cached Windows SDKs that do not match keep.
+func (p *sdkProvider) Prune(ctx context.Context, keep domain.FlutterVersion) ([]string, error) {
+	return p.store.Prune(ctx, keep)
+}
