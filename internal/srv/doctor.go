@@ -14,6 +14,7 @@ type Diagnostics struct {
 	flutter domain.WSLFlutterCLI
 	mirrors domain.ProjectMirrorFactory
 	sdks    domain.SDKStore
+	android domain.AndroidToolchain
 }
 
 // NewDiagnostics wires the doctor use case.
@@ -23,8 +24,9 @@ func NewDiagnostics(
 	flutter domain.WSLFlutterCLI,
 	mirrors domain.ProjectMirrorFactory,
 	sdks domain.SDKStore,
+	android domain.AndroidToolchain,
 ) *Diagnostics {
-	return &Diagnostics{cfg: cfg, host: host, flutter: flutter, mirrors: mirrors, sdks: sdks}
+	return &Diagnostics{cfg: cfg, host: host, flutter: flutter, mirrors: mirrors, sdks: sdks, android: android}
 }
 
 // Collect runs the doctor table in report order.
@@ -45,10 +47,12 @@ func (d *Diagnostics) Collect(ctx context.Context) domain.DoctorReport {
 
 // probes is the state shared by the checks of one doctor run.
 type probes struct {
-	diagnostics *Diagnostics
-	ctx         context.Context
-	version     domain.FlutterVersion
-	versionErr  error
+	diagnostics  *Diagnostics
+	ctx          context.Context
+	version      domain.FlutterVersion
+	versionErr   error
+	android      domain.AndroidSDK
+	androidFound bool
 }
 
 // probe is one diagnostic check. It returns its entries and whether the
@@ -65,6 +69,9 @@ func (p *probes) table() []probe {
 		p.mirrorRoot,
 		p.override,
 		p.sdk,
+		p.androidSDK,
+		p.androidDevices,
+		p.androidNDK,
 		p.config,
 	}
 }

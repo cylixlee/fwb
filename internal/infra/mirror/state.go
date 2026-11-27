@@ -24,7 +24,7 @@ func (m *projectMirror) LoadState() (domain.BuildState, error) {
 		Fingerprint    string    `json:"fingerprint"`
 		EngineRevision string    `json:"engineRevision"`
 		BuildDir       string    `json:"buildDir"`
-		Exe            string    `json:"exe"`
+		Artifact       string    `json:"artifact"`
 		BuiltAt        time.Time `json:"builtAt"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -34,7 +34,7 @@ func (m *projectMirror) LoadState() (domain.BuildState, error) {
 		Fingerprint:    raw.Fingerprint,
 		EngineRevision: raw.EngineRevision,
 		BuildDir:       raw.BuildDir,
-		Exe:            raw.Exe,
+		Artifact:       raw.Artifact,
 		BuiltAt:        raw.BuiltAt,
 	}, nil
 }
@@ -47,10 +47,17 @@ func (m *projectMirror) SaveState(st domain.BuildState) error {
 		consts.JSONFingerprint:    st.Fingerprint,
 		consts.JSONEngineRevision: st.EngineRevision,
 		consts.JSONBuildDir:       st.BuildDir,
-		consts.JSONExe:            st.Exe,
+		consts.JSONArtifact:       st.Artifact,
 		consts.JSONBuiltAt:        st.BuiltAt,
 	}
 	return fsx.WriteJSONAtomic(m.stateFile(), payload, consts.FilePermissions)
 }
 
-func (m *projectMirror) Remove() error { return os.RemoveAll(m.root) }
+// Remove deletes the mirror. Windows keeps build files locked for a moment, so
+// removal is retried and a persistent lock is reported.
+func (m *projectMirror) Remove() error {
+	if err := fsx.RemoveTree(m.root); err != nil {
+		return domain.WrapError(consts.ErrorCodeProjectRemove, err, m.root)
+	}
+	return nil
+}

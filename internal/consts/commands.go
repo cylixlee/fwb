@@ -8,6 +8,8 @@ const (
 	CommandInstall         = "install"
 	CommandUninstall       = "uninstall"
 	CommandLaunch          = "launch"
+	CommandBuild           = "build"
+	CommandForward         = "forward"
 	CommandConfig          = "config"
 	CommandInstallDevice   = "install-device"
 	CommandUninstallDevice = "uninstall-device"

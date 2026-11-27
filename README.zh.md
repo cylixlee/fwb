@@ -2,19 +2,29 @@
 
 [English](README.md) | 简体中文
 
-**在 WSL 里运行原生 Windows Flutter 桌面应用，同时保留正常的 `flutter run` 热重载循环。**
+**在 WSL 里运行 Windows 侧的原生 Flutter 目标（Windows 桌面，或 Android 模拟器/真机），同时保留正常的 `flutter run` 热重载循环。**
 
-Flutter WSL Bridge（FWB）是一个 Linux 单二进制，把 WSL 里的 Flutter SDK 和同一项目的 Windows 桌面构建连接起来。Dart 编译、文件监听、VM Service 仍然全部在 WSL 里完成；FWB 只负责低频的 Windows 操作：准备同版本 Windows SDK、按需构建原生 runner、启动 `.exe`、转发输出。
+Flutter WSL Bridge（FWB）是一个 Linux 单二进制，把 WSL 里的 Flutter SDK 和同一项目在 WSL 另一侧的原生构建连接起来。Dart 编译、文件监听、VM Service 仍然全部在 WSL 里完成；FWB 只负责低频的 Windows 操作：准备同版本 Windows SDK、按需构建原生 runner、启动应用、转发输出。
 
-Windows 侧不安装任何东西，也没有常驻进程。所有 Windows 操作都是通过 WSL interop 执行的一次性内嵌 PowerShell 脚本。
+每个被桥接的平台都是一个独立的 Flutter custom device，名字就是目标名：
+
+- `flutter run -d windows`：构建并运行 Windows 桌面应用。
+- `flutter run -d android`：用 Windows 侧 Flutter SDK 构建 apk，再安装并运行到 Android Studio 管理的模拟器或真机上。一个目标都没连时，fwb 会自己启动你的 AVD。
+
+其余细节——Windows Flutter SDK、Android SDK 位置、adb、端口转发、VM Service 握手——都由 fwb 处理，不需要你关心。
+
+Windows 侧不安装任何东西，fwb 自己也不会留下常驻进程：所有 Windows 操作都是通过 WSL interop 执行的一次性 PowerShell 和 adb 调用。只有你本来就在用的 Android 工具（adb server、Gradle daemon）会常驻。
 
 ```
 VS Code / 终端（WSL）
-  └─ flutter run -d fwb
+  └─ flutter run -d <target>
        ├─ 在 WSL 里构建 asset bundle + kernel
-       ├─ fwb install   -> 暂存 bundle
-       └─ fwb launch    -> 原生输入变化时构建 Windows，
-                           启动 app.exe，流式转发日志
+       ├─ fwb install   -> 暂存 bundle（Windows 桌面）
+       └─ fwb launch    -> 原生输入变化时在 Windows 侧构建，
+                           启动应用，流式转发日志
+
+  WSL  <---- VM Service / DevFS，经 127.0.0.1 直连（mirrored 网络） ---->  应用（Windows / Android）
+```
 
   WSL  <---- VM Service / DevFS，经 127.0.0.1 直连（mirrored 网络） ---->  app.exe（Windows）
 ```
@@ -61,7 +71,7 @@ make install
 fwb install-device
 ```
 
-它会写入 `~/.config/flutter/custom_devices.json`，并执行 `flutter config --enable-custom-devices`。hook 里保存的是 FWB 二进制的绝对路径，所以移动或换路径重新编译后，要重新执行 `fwb install-device`。
+它会为每个被桥接的目标写一条记录到 `~/.config/flutter/custom_devices.json`，并执行 `flutter config --enable-custom-devices`。hook 里保存的是 FWB 二进制的绝对路径，所以升级 FWB 后或移动/换路径重新编译后，要重新执行 `fwb install-device`。旧版本留下的条目会被自动清理，设备 id 因此会保持最新。
 
 确认：
 
@@ -69,16 +79,25 @@ fwb install-device
 flutter devices
 ```
 
-应该出现 `Windows desktop (via fwb)`。
+应该出现 `Windows desktop (via fwb)` 和 `Android device or emulator (via fwb)`。
 
 ## 快速开始
 
 ```bash
 cd my_flutter_app
-flutter run -d fwb
+flutter run -d windows   # Windows 桌面
+flutter run -d android   # Android 模拟器或真机
 ```
 
+### Windows 桌面
+
 首次运行会下载与 WSL Flutter 版本一致的官方 Windows 便携 SDK（约 1.9 GB）到 `%LOCALAPPDATA%\fwb\sdk`，构建原生 runner、合并 asset bundle、启动应用。之后只要原生输入没变，就复用已有构建。
+
+### Android
+
+前提：Windows 侧装有 Android Studio 和 Android SDK，并且装有工程 Gradle 配置要求的那个 NDK（Flutter 会固定一个版本；`fwb doctor` 会告诉你有没有装）。
+
+fwb 用与 WSL 同版本的 Windows Flutter SDK 构建 apk，用 adb 安装，把引擎开关转成 intent extras 启动，然后读 logcat。设备日志**不会**打到终端上：它写到 `<mirror>/.fwb/android.log`（每次会话会打印一次完整路径），只把 VM service 那一行转发给 Flutter 工具，所以工具能连上、热重载照常。没有任何目标连接时，fwb 会启动 `android.avd` 指定的 AVD，或者你唯一装的那个。
 
 日常只改 `lib/` 时，用 `r` 热重载、`R` 热重启，按 `q` 停止。Ctrl-C 也可以，但当前 Flutter 版本在关闭时可能多打印一段 `The Dart compiler exited unexpectedly`。
 
@@ -108,9 +127,9 @@ FWB 会校验它的 engine revision 是否与 WSL 一致，不一致就拒绝运
 
 | 命令                                            | 作用                                                                          |
 | ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| `fwb install-device`                            | 注册或更新 Flutter custom device。                                            |
-| `fwb uninstall-device`                          | 移除 custom device。                                                          |
-| `fwb doctor`                                    | 检查 WSL、PowerShell、Windows 路径、mirrored 网络、mirror 根目录和 SDK 缓存。 |
+| `fwb install-device`                            | 注册或更新 Flutter custom device，每个被桥接的目标一条。                      |
+| `fwb uninstall-device`                          | 移除 Flutter custom device。                                                  |
+| `fwb doctor`                                    | 检查 WSL、PowerShell、Windows 路径、mirrored 网络、mirror 根目录、SDK 缓存和 Android 工具链。 |
 | `fwb clean`                                     | 删除当前项目的 Windows 侧 mirror。                                            |
 | `fwb clean --sdk`                               | 同时删除已下载的 Windows SDK。                                                |
 | `fwb config set <key> <value>`                  | 持久化设置。                                                                  |
@@ -120,7 +139,7 @@ FWB 会校验它的 engine revision 是否与 WSL 一致，不一致就拒绝运
 | `fwb version`                                   | 打印 FWB 版本。                                                               |
 | `fwb help [command]`                            | 显示帮助。                                                                    |
 
-`ping`、`install`、`uninstall`、`launch` 是 Flutter 调用的隐藏 hook。
+`ping`、`install`、`uninstall`、`launch`、`build`、`forward` 是 Flutter 和测试用到的隐藏 hook；其中 `fwb build <target>` 可以只构建、不运行。
 
 ## 配置
 
@@ -129,7 +148,7 @@ FWB 会校验它的 engine revision 是否与 WSL 一致，不一致就拒绝运
 例如，在中国网络条件下，使用 flutter-io 的镜像通常会更顺畅：
 
 ```bash
-FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d fwb
+FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d windows
 ```
 
 | Key                      | 含义                                                                                           |
@@ -139,7 +158,8 @@ FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d fwb
 | `windows.pubCache`       | 原生构建使用的 Windows pub cache，默认 `<mirrorRoot>\pub-cache`。                              |
 | `windows.storageBaseUrl` | Flutter 产物基地址。默认取 `FLUTTER_STORAGE_BASE_URL`，否则 `https://storage.googleapis.com`。 |
 | `sync.extra`             | 额外同步到 mirror 的项目目录，逗号分隔。                                                       |
-| `device.id`              | custom device id，默认 `fwb`。                                                                 |
+| `android.device`         | 连接了多个 Android 目标时，指定要用的 serial。默认：唯一连接的目标。                           |
+| `android.avd`            | 没有 Android 目标连接时启动哪个 AVD。默认：唯一安装的 AVD。                                     |
 | `i18n.lang`              | UI 语言：`en` 或 `zh-CN`。留空时按系统 locale 选择。                                           |
 
 示例：

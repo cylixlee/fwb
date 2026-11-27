@@ -49,18 +49,11 @@ func (host) Env(ctx context.Context) (domain.WindowsEnvironment, error) {
 	if err != nil {
 		return domain.WindowsEnvironment{}, err
 	}
-	lines := strings.Split(strings.ReplaceAll(out, consts.CarriageReturnLineFeed, consts.LineFeed), consts.LineFeed)
-	if len(lines) < 2 {
-		return domain.WindowsEnvironment{}, domain.NewError(consts.ErrorCodeWinEnv, out)
+	localAppData, userProfile, osVersion, err := parseEnvironment(out)
+	if err != nil {
+		return domain.WindowsEnvironment{}, err
 	}
-	env := domain.WindowsEnvironment{
-		LocalAppDataWin: strings.TrimSpace(lines[0]),
-		OSVersion:       strings.TrimSpace(strings.Join(lines[2:], consts.InfoSeparator)),
-	}
-	userProfile := strings.TrimSpace(lines[1])
-	if env.LocalAppDataWin == "" || userProfile == "" {
-		return domain.WindowsEnvironment{}, domain.NewError(consts.ErrorCodeWinEnv, out)
-	}
+	env := domain.WindowsEnvironment{LocalAppDataWin: localAppData, OSVersion: osVersion}
 	if env.LocalAppDataWSL, err = toWSLPath(ctx, env.LocalAppDataWin); err != nil {
 		return domain.WindowsEnvironment{}, err
 	}
@@ -68,6 +61,23 @@ func (host) Env(ctx context.Context) (domain.WindowsEnvironment, error) {
 		return domain.WindowsEnvironment{}, err
 	}
 	return env, nil
+}
+
+// parseEnvironment reads the values env.ps1.tmpl prints: LOCALAPPDATA,
+// USERPROFILE and the OS version, one per line. Blank lines are ignored so a
+// trailing newline does not leak into the OS version.
+func parseEnvironment(out string) (localAppData, userProfile, osVersion string, err error) {
+	normalized := strings.ReplaceAll(out, consts.CarriageReturnLineFeed, consts.LineFeed)
+	var lines []string
+	for line := range strings.SplitSeq(normalized, consts.LineFeed) {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) < 2 {
+		return "", "", "", domain.NewError(consts.ErrorCodeWinEnv, out)
+	}
+	return lines[0], lines[1], strings.Join(lines[2:], consts.InfoSeparator), nil
 }
 
 func (host) Mirrored(ctx context.Context) (bool, string, error) {

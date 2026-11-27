@@ -1,20 +1,23 @@
 package mirror
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/cylixlee/fwb/internal/consts"
 	"github.com/cylixlee/fwb/internal/domain"
+	"github.com/cylixlee/fwb/pkg/fsx"
 	cp "github.com/otiai10/copy"
 )
 
-// projectMirror is the Windows-side copy of one Flutter project.
+// projectMirror is the Windows-side copy of one Flutter project, for one target.
 type projectMirror struct {
 	project domain.Project
 	root    string
 	cfg     domain.ConfigStore
+	target  consts.Target
 }
 
 func (m *projectMirror) Path() string { return m.root }
@@ -26,8 +29,13 @@ func (m *projectMirror) stagingDir() string {
 func (m *projectMirror) SessionFile() string {
 	return filepath.Join(m.metaDir(), consts.SessionFileName)
 }
+
+// LogFile is where the device log of this project's sessions is written.
+func (m *projectMirror) LogFile() string {
+	return filepath.Join(m.metaDir(), consts.AndroidLogFileName)
+}
 func (m *projectMirror) stateFile() string {
-	return filepath.Join(m.metaDir(), consts.StateFileName)
+	return filepath.Join(m.metaDir(), fmt.Sprintf(consts.StateFileName, m.target))
 }
 
 func (m *projectMirror) Stage(localPath string) error {
@@ -39,7 +47,7 @@ func (m *projectMirror) Stage(localPath string) error {
 		return domain.NewError(consts.ErrorCodeProjectNoBundle, src)
 	}
 	dst := filepath.Join(m.stagingDir(), consts.FlutterAssetsDir)
-	if err := os.RemoveAll(dst); err != nil {
+	if err := fsx.RemoveTree(dst); err != nil {
 		return err
 	}
 	return cp.Copy(src, dst, copyOptions)
@@ -64,7 +72,7 @@ func (m *projectMirror) Sync() error {
 			continue
 		}
 		dst := filepath.Join(m.root, rel)
-		if err := os.RemoveAll(dst); err != nil {
+		if err := fsx.RemoveTree(dst); err != nil {
 			return err
 		}
 		if err := cp.Copy(src, dst, copyOptions); err != nil {
@@ -80,7 +88,7 @@ func (m *projectMirror) Merge(buildDir string) error {
 		return domain.NewError(consts.ErrorCodeProjectNoStaged)
 	}
 	dst := filepath.Join(buildDir, consts.DataDirectory, consts.FlutterAssetsDir)
-	if err := os.RemoveAll(dst); err != nil {
+	if err := fsx.RemoveTree(dst); err != nil {
 		return err
 	}
 	return cp.Copy(src, dst, copyOptions)
@@ -89,7 +97,7 @@ func (m *projectMirror) Merge(buildDir string) error {
 func (m *projectMirror) syncRoots() []string {
 	roots := []string{
 		consts.LibDirectoryName,
-		consts.WindowsDirectory,
+		m.target.SourceDirectory(),
 		consts.AssetsDirectoryName,
 		consts.FontsDirectoryName,
 		consts.ShadersDirectoryName,

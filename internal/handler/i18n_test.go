@@ -64,7 +64,7 @@ func TestLanguageSelection(t *testing.T) {
 	if got := Current(); got != "zh-CN" {
 		t.Fatalf("Current() = %q, want zh-CN", got)
 	}
-	zh := Translate(consts.KeyDeviceLabel)
+	zh := Translate(consts.KeyDeviceWindowsLabel)
 	if !strings.Contains(zh, "Windows") {
 		t.Fatalf("unexpected zh label: %q", zh)
 	}
@@ -73,7 +73,7 @@ func TestLanguageSelection(t *testing.T) {
 	if got := Current(); got != "en" {
 		t.Fatalf("Current() = %q, want en", got)
 	}
-	en := Translate(consts.KeyDeviceLabel)
+	en := Translate(consts.KeyDeviceWindowsLabel)
 	if zh == en {
 		t.Fatalf("zh and en translations are identical: %q", en)
 	}
@@ -81,8 +81,8 @@ func TestLanguageSelection(t *testing.T) {
 
 func TestTranslateFormatsArguments(t *testing.T) {
 	SetLanguage("en")
-	got := Translate(consts.KeyDeviceInstalled, "fwb", "/tmp/device.json")
-	if !strings.Contains(got, "fwb") || !strings.Contains(got, "/tmp/device.json") {
+	got := Translate(consts.KeyDeviceInstalled, "windows", "/tmp/device.json")
+	if !strings.Contains(got, "windows") || !strings.Contains(got, "/tmp/device.json") {
 		t.Fatalf("Translate did not substitute arguments: %q", got)
 	}
 }

@@ -24,7 +24,9 @@ type launchFixture struct {
 	host     *test.Host
 	flutter  *test.Flutter
 	mirror   *test.Mirror
+	factory  *test.Factory
 	sdks     *test.Provider
+	android  *test.Toolchain
 	rep      *test.Reporter
 	launcher *Launcher
 }
@@ -38,14 +40,16 @@ func newLaunchFixture(m *test.Mirror, kv ...string) *launchFixture {
 		sdks: &test.Provider{SDK: &domain.WindowsSDK{
 			Version: launchVersion, Root: "/sdk", FlutterRoot: "/sdk/flutter",
 		}},
-		rep: &test.Reporter{},
+		rep:     &test.Reporter{},
+		android: &test.Toolchain{},
 	}
-	f.launcher = NewLauncher(f.cfg, f.host, f.flutter, &test.Factory{Mirror: m, RootDir: "/mirror"}, f.sdks)
+	f.factory = &test.Factory{Mirror: m, RootDir: "/mirror"}
+	f.launcher = NewLauncher(f.cfg, f.host, f.flutter, f.factory, f.sdks, f.android)
 	return f
 }
 
 func (f *launchFixture) launch(options string) error {
-	return f.launcher.Launch(context.Background(), options, io.Discard, f.rep)
+	return f.launcher.Launch(context.Background(), consts.TargetWindows, options, io.Discard, f.rep)
 }
 
 // currentMirror builds a mirror whose state matches the current fingerprint, so
@@ -57,7 +61,7 @@ func currentMirror() *test.Mirror {
 		State: domain.BuildState{
 			Fingerprint:    "fp-1",
 			EngineRevision: launchVersion.EngineRevision,
-			Exe:            launchExe,
+			Artifact:       launchExe,
 		},
 		Locations: []test.Location{{Dir: launchDir, Exe: launchExe}},
 	}

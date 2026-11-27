@@ -19,7 +19,7 @@ Working agreement for the fwb repository. Apply it to every change, refactor and
 
 ## 2. Project invariants
 
-- fwb is a **single binary on the WSL side**. Nothing is installed on Windows and no Windows process stays resident; Windows work is one-shot `powershell.exe` invocations through WSL interop.
+- fwb is a **single binary on the WSL side**. Nothing is installed on Windows and fwb itself never leaves a process running there; Windows work is one-shot `powershell.exe` and `adb.exe` invocations through WSL interop. The toolchains fwb drives may keep their own daemons alive (the adb server, the Gradle daemon); that is the user's tooling, not fwb.
 - A custom device's `platform` is `linux-x64` (Flutter only allows `linux-x64`/`linux-arm64`).
 - Engine switches are passed via `FLUTTER_ENGINE_SWITCH_*` environment variables; the Windows runner treats argv as Dart entrypoint arguments.
 - WSL networking is expected to be `networkingMode=mirrored`; the VM service is reached directly, without a tunnel.
@@ -34,19 +34,24 @@ cmd/fwb/main.go              fx wiring and exit code
 internal/consts/             all named constants and enum types (leaf)
 internal/domain/             entities, value objects, ports, error type
 internal/srv/                use cases, one file per use case
-  launch.go                  Launcher: SDK, build, merge, run
+  launch.go                  Launcher: dispatch, Windows launch, pub cache
+  build.go                   Launcher: prepare (SDK, fingerprint, build)
+  android.go                 Android target: doctor probes, target selection
   sdk.go                     SDKProvider: Windows SDK provisioning
-  device.go                  DeviceHooks: ping, install, uninstall, registration
+  device.go                  DeviceHooks: ping, install, uninstall, forward, registration
   clean.go                   Cleaner: mirror and SDK cache removal
   doctor.go                  Diagnostics: table-driven probes
-  session.go                 stopSession: terminate the app in the session file
+  session.go                 stopSession and stopAndroid: terminate the app of a session
+  test/                      in-memory domain ports for the srv tests
 internal/infra/              port implementations
+  android/                   AndroidToolchain: toolchain.go, adb.go, app.go,
+                             emulator.go, parse.go, ndk.go
   flutter/                   cli.go, parse.go, releases.go
   mirror/                    ProjectMirror: mirror.go, project.go, fingerprint.go,
                              session.go, state.go, locate.go
   powershell/                WindowsHost + embedded scripts/: host.go, powershell.go,
-                             script.go, path.go, env.go, version.go, extract.go,
-                             build.go, run.go
+                             process.go, script.go, path.go, env.go, version.go,
+                             extract.go, build.go, run.go, android.go
   config.go                  ConfigStore
   devices.go                 DeviceRepository
   downloader.go              Downloader

@@ -22,7 +22,13 @@ func NewCleaner(mirrors domain.ProjectMirrorFactory) *Cleaner {
 // Clean removes the mirror of the current project, and the SDK cache when
 // withSDK is set. It returns the paths it removed.
 func (c *Cleaner) Clean(ctx context.Context, withSDK bool) ([]string, error) {
-	m, err := c.mirrors.Current(ctx)
+	// Every target shares one mirror directory, so clean must not require the
+	// sources of a particular target.
+	p, err := c.mirrors.Project(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := c.mirrors.For(ctx, p, consts.TargetWindows)
 	if err != nil {
 		return nil, err
 	}

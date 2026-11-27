@@ -74,7 +74,8 @@
       "gofmt *": {
         "action": "deny",
         "reason": "Use `go fmt` instead."
-      }
+      },
+      "make *": "allow"
     }
   }
 }

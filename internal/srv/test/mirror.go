@@ -3,6 +3,7 @@ package test
 import (
 	"context"
 
+	"github.com/cylixlee/fwb/internal/consts"
 	"github.com/cylixlee/fwb/internal/domain"
 )
 
@@ -12,9 +13,29 @@ type Factory struct {
 	CurrentErr error
 	RootDir    string
 	RootErr    error
+	Targets    []consts.Target
+	ProjectDir string
+	ForErr     error
+	ProjectErr error
 }
 
-func (f *Factory) Current(context.Context) (domain.ProjectMirror, error) {
+func (f *Factory) For(_ context.Context, p domain.Project, target consts.Target) (domain.ProjectMirror, error) {
+	f.Targets = append(f.Targets, target)
+	if f.ForErr != nil {
+		return nil, f.ForErr
+	}
+	return f.Mirror, nil
+}
+
+func (f *Factory) Project(context.Context) (domain.Project, error) {
+	if f.ProjectErr != nil {
+		return domain.Project{}, f.ProjectErr
+	}
+	return domain.NewProject(f.ProjectDir), nil
+}
+
+func (f *Factory) Current(_ context.Context, target consts.Target) (domain.ProjectMirror, error) {
+	f.Targets = append(f.Targets, target)
 	if f.CurrentErr != nil {
 		return nil, f.CurrentErr
 	}
@@ -34,6 +55,7 @@ type Location struct {
 type Mirror struct {
 	Dir      string
 	File     string
+	Log      string
 	PID      int
 	Session  bool
 	Clears   int
@@ -86,9 +108,9 @@ func (m *Mirror) Sync() error {
 func (m *Mirror) Fingerprint(string) (string, error) { return m.Digest, m.FingerprintErr }
 
 // Locate answers with the next Location and repeats the last one afterwards.
-func (m *Mirror) Locate(string) (string, string, error) {
+func (m *Mirror) Locate(string) (domain.BuildArtifact, error) {
 	if len(m.Locations) == 0 {
-		return "", "", nil
+		return domain.BuildArtifact{}, nil
 	}
 	i := m.LocateCalls
 	if i >= len(m.Locations) {
@@ -96,7 +118,7 @@ func (m *Mirror) Locate(string) (string, string, error) {
 	}
 	m.LocateCalls++
 	location := m.Locations[i]
-	return location.Dir, location.Exe, location.Err
+	return domain.BuildArtifact{Dir: location.Dir, Path: location.Exe}, location.Err
 }
 
 func (m *Mirror) Merge(buildDir string) error {
@@ -116,3 +138,6 @@ func (m *Mirror) Remove() error {
 	m.Removed = true
 	return m.RemoveErr
 }
+
+// LogFile is where the fake mirror keeps the device log.
+func (m *Mirror) LogFile() string { return m.Log }

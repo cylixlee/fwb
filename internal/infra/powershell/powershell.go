@@ -48,7 +48,7 @@ func psCommand(ctx context.Context, script string) (*exec.Cmd, error) {
 	if err != nil {
 		return nil, err
 	}
-	return exec.CommandContext(ctx, ps,
+	return commandContext(ctx, ps,
 		consts.PowerShellFlagNoProfile,
 		consts.PowerShellFlagNonInteractive,
 		consts.PowerShellFlagEncodedCommand,

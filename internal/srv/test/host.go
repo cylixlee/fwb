@@ -41,10 +41,10 @@ type Host struct {
 	ExtractCreatesBat bool
 
 	BuildErr error
-	Builds   []domain.WindowsBuildRequest
+	Builds   []domain.BuildRequest
 
 	RunErr  error
-	Runs    []domain.WindowsRunRequest
+	Runs    []domain.RunRequest
 	RunCtxs []error
 
 	StopErr  error
@@ -109,12 +109,12 @@ func (h *Host) Extract(_ context.Context, zipWSL, destWSL string) error {
 	return os.WriteFile(bat, nil, consts.FilePermissions)
 }
 
-func (h *Host) Build(_ context.Context, req domain.WindowsBuildRequest, _, _ io.Writer) error {
+func (h *Host) Build(_ context.Context, req domain.BuildRequest, _, _ io.Writer) error {
 	h.Builds = append(h.Builds, req)
 	return h.BuildErr
 }
 
-func (h *Host) Run(ctx context.Context, req domain.WindowsRunRequest, _, _ io.Writer) error {
+func (h *Host) Run(ctx context.Context, req domain.RunRequest, _, _ io.Writer) error {
 	h.Runs = append(h.Runs, req)
 	h.RunCtxs = append(h.RunCtxs, ctx.Err())
 	return h.RunErr

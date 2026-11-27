@@ -87,6 +87,8 @@ func (c *Struct) newRoot() *cobra.Command {
 		c.installCommand(),
 		c.uninstallCommand(),
 		c.launchCommand(),
+		c.forwardCommand(),
+		c.buildCommand(),
 		c.configCommand(),
 		c.installDeviceCommand(),
 		c.uninstallDeviceCommand(),

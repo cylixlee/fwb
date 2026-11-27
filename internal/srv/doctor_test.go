@@ -16,6 +16,7 @@ type doctorFixture struct {
 	flutter *test.Flutter
 	mirrors *test.Factory
 	sdks    *test.Store
+	android *test.Toolchain
 	doctor  *Diagnostics
 }
 
@@ -24,16 +25,20 @@ func newDoctorFixture(kv ...string) *doctorFixture {
 		cfg:     test.NewConfig(kv...),
 		host:    test.NewHost(),
 		flutter: &test.Flutter{Current: launchVersion},
-		mirrors: &test.Factory{RootDir: "/mirror/root"},
+		mirrors: &test.Factory{RootDir: "/mirror/root", ProjectDir: "/project"},
 		sdks: &test.Store{
 			CachedSDK: &domain.WindowsSDK{FlutterRoot: "/mirror/root/sdk/3.35.0-stable/flutter"},
 			Hit:       true,
+		},
+		android: &test.Toolchain{
+			SDK:     domain.AndroidSDK{Root: "/mnt/c/Android/Sdk", ADB: "/mnt/c/Android/Sdk/platform-tools/adb.exe"},
+			Targets: []domain.AndroidTarget{{Serial: "emulator-5554", Model: "Pixel 8", Emulator: true, Authorized: true, Online: true}},
 		},
 	}
 	f.host.InfoText = "7.4.6 / Windows 11"
 	f.host.IsMirrored = true
 	f.host.MirrorFile = "/home/u/.wslconfig"
-	f.doctor = NewDiagnostics(f.cfg, f.host, f.flutter, f.mirrors, f.sdks)
+	f.doctor = NewDiagnostics(f.cfg, f.host, f.flutter, f.mirrors, f.sdks, f.android)
 	return f
 }
 
@@ -70,6 +75,8 @@ func TestCollectReportsHealthyEnvironment(t *testing.T) {
 		consts.DoctorMirroredSuccess,
 		consts.DoctorMirrorRoot,
 		consts.DoctorSDKCached,
+		consts.DoctorAndroidSDK,
+		consts.DoctorAndroidTarget,
 		consts.DoctorConfigPath,
 	}
 	got := codes(report)

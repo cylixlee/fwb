@@ -12,16 +12,40 @@ import (
 	"github.com/cylixlee/fwb/pkg/fsx"
 )
 
-func (m *projectMirror) Locate(mode string) (string, string, error) {
+// Locate returns the build output of this target in the given build mode.
+func (m *projectMirror) Locate(mode string) (domain.BuildArtifact, error) {
+	if m.target == consts.TargetAndroid {
+		return m.locateAPK()
+	}
+	return m.locateRunner(mode)
+}
+
+func (m *projectMirror) locateRunner(mode string) (domain.BuildArtifact, error) {
 	pattern := filepath.Join(m.root, consts.BuildDirectory, consts.WindowsDirectory, consts.GlobWildcard, consts.RunnerDirectory, mode)
 	matches, _ := filepath.Glob(pattern)
 	sort.Strings(matches)
 	for _, match := range slices.Backward(matches) {
 		if exe := fsx.FindExecutable(match, m.binaryName(), consts.ExeSuffix); exe != "" {
-			return match, exe, nil
+			return domain.BuildArtifact{Dir: match, Path: exe}, nil
 		}
 	}
-	return "", "", domain.NewError(consts.ErrorCodeProjectNoBuild, pattern)
+	return domain.BuildArtifact{}, domain.NewError(consts.ErrorCodeProjectNoBuild, pattern)
+}
+
+// locateAPK returns the debug package, falling back to the newest apk.
+func (m *projectMirror) locateAPK() (domain.BuildArtifact, error) {
+	dir := filepath.Join(m.root, consts.BuildDirectory, consts.FlutterAppBuildDirectory,
+		consts.FlutterOutputsDirectory, consts.FlutterAPKDirectory)
+	preferred := filepath.Join(dir, consts.DebugAPKFileName)
+	if _, err := os.Stat(preferred); err == nil {
+		return domain.BuildArtifact{Dir: dir, Path: preferred}, nil
+	}
+	matches, _ := filepath.Glob(filepath.Join(dir, consts.GlobWildcard+consts.APKSuffix))
+	sort.Strings(matches)
+	if len(matches) > 0 {
+		return domain.BuildArtifact{Dir: dir, Path: matches[len(matches)-1]}, nil
+	}
+	return domain.BuildArtifact{}, domain.NewError(consts.ErrorCodeProjectNoBuild, dir)
 }
 
 func (m *projectMirror) binaryName() string {

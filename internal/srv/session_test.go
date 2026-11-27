@@ -2,7 +2,9 @@ package srv
 
 import (
 	"context"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/cylixlee/fwb/internal/srv/test"
 )
@@ -77,5 +79,50 @@ func TestLaunchStopsAppWhenRunFails(t *testing.T) {
 	}
 	if f.mirror.Session {
 		t.Errorf("session file was not cleared")
+	}
+}
+
+func TestHookContextStopsWhenTheToolClosesStdin(t *testing.T) {
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("pipe: %v", err)
+	}
+	defer reader.Close()
+	restore := os.Stdin
+	os.Stdin = reader
+	defer func() { os.Stdin = restore }()
+
+	ctx, cancel := hookContext(context.Background())
+	defer cancel()
+	select {
+	case <-ctx.Done():
+		t.Fatal("cancelled before the tool went away")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	writer.Close()
+	select {
+	case <-ctx.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("not cancelled after stdin closed")
+	}
+}
+
+func TestHookContextIgnoresACharDevice(t *testing.T) {
+	devNull, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatalf("open %s: %v", os.DevNull, err)
+	}
+	defer devNull.Close()
+	restore := os.Stdin
+	os.Stdin = devNull
+	defer func() { os.Stdin = restore }()
+
+	ctx, cancel := hookContext(context.Background())
+	defer cancel()
+	select {
+	case <-ctx.Done():
+		t.Fatal("a hand-started hook was cancelled")
+	case <-time.After(100 * time.Millisecond):
 	}
 }

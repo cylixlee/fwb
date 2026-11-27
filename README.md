@@ -2,26 +2,33 @@
 
 English | [简体中文](README.zh.md)
 
-**Run a native Windows Flutter desktop app from WSL, with the normal `flutter run` hot-reload loop.**
+**Run a native Flutter target on Windows from WSL — Windows desktop or an Android emulator/device — with the normal `flutter run` hot-reload loop.**
 
-Flutter WSL Bridge (FWB) is a single Linux binary that bridges the Flutter SDK in WSL and a Windows desktop build of the same project. Flutter keeps compiling Dart, watching files, and serving the VM service in WSL. FWB only does the low-frequency Windows work: provision a matching Windows SDK, build the native runner when needed, launch the `.exe`, and forward its output.
+Flutter WSL Bridge (FWB) is a single Linux binary that bridges the Flutter SDK in WSL and a native build of the same project on the other side of the WSL boundary. Flutter keeps compiling Dart, watching files, and serving the VM service in WSL. FWB only does the low-frequency Windows work: provision a matching Windows SDK, build the native runner when needed, launch the app, and forward its output.
 
-Nothing is installed on Windows. No Windows process stays resident. Windows work is done through one-shot embedded PowerShell calls over WSL interop.
+Every bridged platform is its own Flutter custom device, named after the target:
+
+- `flutter run -d windows` builds and runs the Windows desktop app.
+- `flutter run -d android` builds the apk with the Windows Flutter SDK, then installs and runs it on the Android emulator or device that Android Studio manages. With nothing connected it boots your only AVD itself.
+
+Everything else — the Windows Flutter SDK, the Android SDK location, adb, port forwarding, the VM service handshake — is fwb's problem, not yours.
+
+Nothing is installed on Windows and fwb never leaves a process running there: all Windows work is one-shot PowerShell and adb calls over WSL interop. Only the Android tooling you already run (the adb server, the Gradle daemon) stays alive.
 
 ```
 VS Code / terminal (WSL)
-  └─ flutter run -d fwb
+  └─ flutter run -d <target>
        ├─ builds the asset bundle + kernel in WSL
-       ├─ fwb install   -> stages the bundle
-       └─ fwb launch    -> builds Windows when native inputs changed,
-                           starts app.exe, streams its logs
+       ├─ fwb install   -> stages the bundle (Windows desktop)
+       └─ fwb launch    -> builds on Windows when native inputs changed,
+                           then starts the app and streams its logs
 
-  WSL  <---- VM Service / DevFS over 127.0.0.1 (mirrored networking) ---->  app.exe (Windows)
+  WSL  <---- VM Service / DevFS over 127.0.0.1 (mirrored networking) ---->  app (Windows / Android)
 ```
 
 ## Status
 
-The MVP debug loop is validated end to end: matching Windows SDK download and native build; hot reload, hot restart, and asset sync through the VM service; engine switches, `--start-paused`, clean `q` shutdown; VS Code custom-device discovery and the reload button.
+The MVP debug loop is validated end to end for both targets: matching Windows SDK download and native build; hot reload, hot restart, and asset sync through the VM service; engine switches, `--start-paused`, clean `q` shutdown; VS Code custom-device discovery and the reload button. On Android: apk build, emulator auto-start, `adb install`, launch with the engine switches as intent extras, logcat streaming, and VM service port forwarding.
 
 Expect rough edges. Release/profile builds, plugin edge cases, and incremental build polish are still on the roadmap.
 
@@ -61,7 +68,7 @@ Register the Flutter custom device:
 fwb install-device
 ```
 
-This writes `~/.config/flutter/custom_devices.json` and enables `flutter config --enable-custom-devices`. The hooks store the absolute path of the FWB binary, so re-run `fwb install-device` if you move or rebuild it somewhere else.
+This writes one entry per bridged target to `~/.config/flutter/custom_devices.json` and enables `flutter config --enable-custom-devices`. The hooks store the absolute path of the FWB binary, so re-run `fwb install-device` after upgrading FWB or if you move or rebuild it somewhere else. Entries left behind by older releases are cleaned up automatically, so the device ids stay current.
 
 Verify:
 
@@ -69,16 +76,25 @@ Verify:
 flutter devices
 ```
 
-`Windows desktop (via fwb)` should appear.
+`Windows desktop (via fwb)` and `Android device or emulator (via fwb)` should appear.
 
 ## Quick start
 
 ```bash
 cd my_flutter_app
-flutter run -d fwb
+flutter run -d windows   # Windows desktop
+flutter run -d android   # Android emulator or device
 ```
 
+### Windows desktop
+
 The first run downloads the official portable Windows SDK matching your WSL Flutter version (about 1.9 GB) into `%LOCALAPPDATA%\fwb\sdk`, builds the native runner, merges the asset bundle, and launches the app. Later runs reuse the build unless native inputs change.
+
+### Android
+
+Requirements: Android Studio on Windows with the Android SDK, and the NDK version your project's Gradle config asks for (Flutter pins one; `fwb doctor` tells you whether it is installed).
+
+fwb builds the apk with a Windows Flutter SDK of the same version as WSL, installs it with adb, starts it with the engine switches turned into intent extras, and reads logcat. Your device log is **not** echoed into the terminal: it goes to `<mirror>/.fwb/android.log` (the exact path is printed once per session) and only the VM service banner is forwarded, so the Flutter tool can attach and hot reload. When nothing is connected, fwb boots the AVD named by `android.avd`, or the only AVD you have.
 
 Day-to-day edits in `lib/` use hot reload (`r`) and hot restart (`R`). Press `q` to stop the app. Ctrl-C also works, but current Flutter versions may print a spurious `The Dart compiler exited unexpectedly` trace during shutdown.
 
@@ -108,9 +124,9 @@ FWB verifies that its engine revision matches WSL and refuses to run otherwise.
 
 | Command                                         | Purpose                                                                                |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `fwb install-device`                            | Register or update the Flutter custom device.                                          |
-| `fwb uninstall-device`                          | Remove the custom device.                                                              |
-| `fwb doctor`                                    | Check WSL, PowerShell, Windows paths, mirrored networking, mirror root, and SDK cache. |
+| `fwb install-device`                            | Register or update the Flutter custom devices, one per bridged target.                  |
+| `fwb uninstall-device`                          | Remove the Flutter custom devices.                                                      |
+| `fwb doctor`                                    | Check WSL, PowerShell, Windows paths, mirrored networking, mirror root, SDK cache, and the Android toolchain. |
 | `fwb clean`                                     | Remove this project's Windows-side mirror.                                             |
 | `fwb clean --sdk`                               | Also remove downloaded Windows SDKs.                                                   |
 | `fwb config set <key> <value>`                  | Persist a setting.                                                                     |
@@ -120,7 +136,7 @@ FWB verifies that its engine revision matches WSL and refuses to run otherwise.
 | `fwb version`                                   | Print the FWB version.                                                                 |
 | `fwb help [command]`                            | Show help.                                                                             |
 
-`ping`, `install`, `uninstall`, and `launch` are hidden hooks used by Flutter.
+`ping`, `install`, `uninstall`, `launch`, `build`, and `forward` are hidden hooks used by Flutter and by the tests; `fwb build <target>` builds without running.
 
 ## Configuration
 
@@ -129,7 +145,7 @@ Settings live in `~/.config/fwb/config.json`. Every key can be overridden with a
 For example, on networks in China, the flutter-io.cn mirror is usually a good choice:
 
 ```bash
-FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d fwb
+FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d windows
 ```
 
 | Key                      | Meaning                                                                                                   |
@@ -139,7 +155,8 @@ FWB_WINDOWS_STORAGEBASEURL=https://storage.flutter-io.cn flutter run -d fwb
 | `windows.pubCache`       | Windows pub cache used for the native build. Default `<mirrorRoot>\pub-cache`.                            |
 | `windows.storageBaseUrl` | Flutter artifact base URL. Defaults to `FLUTTER_STORAGE_BASE_URL`, then `https://storage.googleapis.com`. |
 | `sync.extra`             | Comma-separated extra project directories to copy into the mirror.                                        |
-| `device.id`              | Custom device id. Default `fwb`.                                                                          |
+| `android.device`         | Serial of the Android target to use when several are connected. Default: the only connected target.       |
+| `android.avd`            | AVD to boot when no Android target is connected. Default: the only installed AVD.                         |
 | `i18n.lang`              | UI language: `en` or `zh-CN`. Empty selects from the system locale.                                       |
 
 Examples:

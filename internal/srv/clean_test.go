@@ -48,7 +48,7 @@ func TestCleanRemovesSDKCache(t *testing.T) {
 }
 
 func TestCleanFailsOutsideAProject(t *testing.T) {
-	cleaner := NewCleaner(&test.Factory{CurrentErr: test.ErrInjected})
+	cleaner := NewCleaner(&test.Factory{ProjectErr: test.ErrInjected})
 
 	removed, err := cleaner.Clean(context.Background(), false)
 	if err == nil {

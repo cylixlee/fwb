@@ -19,11 +19,12 @@ const (
 	ErrorCodeWinScript       ErrorCode = "win.script"
 
 	ErrorCodeProjectNotFlutter ErrorCode = "project.notFlutter"
-	ErrorCodeProjectNoWindows  ErrorCode = "project.noWindows"
+	ErrorCodeProjectNoTarget   ErrorCode = "project.noTarget"
 	ErrorCodeProjectNoBundle   ErrorCode = "project.noBundle"
 	ErrorCodeProjectNoStaged   ErrorCode = "project.stagedBundle"
 	ErrorCodeProjectNoBuild    ErrorCode = "project.noBuild"
 	ErrorCodeProjectSync       ErrorCode = "project.sync"
+	ErrorCodeProjectRemove     ErrorCode = "project.remove"
 
 	ErrorCodeFlutterRun             ErrorCode = "flutter.run"
 	ErrorCodeFlutterParse           ErrorCode = "flutter.parse"
@@ -44,4 +45,17 @@ const (
 	ErrorCodeBuildFailed ErrorCode = "build.failed"
 	ErrorCodeDeviceParse ErrorCode = "device.parse"
 	ErrorCodeHTTPStatus  ErrorCode = "http.status"
+
+	ErrorCodeTargetUnsupported ErrorCode = "target.unsupported"
+
+	ErrorCodeAndroidSDK     ErrorCode = "android.sdkMissing"
+	ErrorCodeAndroidDevices ErrorCode = "android.devices"
+
+	ErrorCodeAndroidCommand       ErrorCode = "android.command"
+	ErrorCodeAndroidApp           ErrorCode = "android.app"
+	ErrorCodeAndroidNoAAPT        ErrorCode = "android.noAapt"
+	ErrorCodeAndroidNoTarget      ErrorCode = "android.noTarget"
+	ErrorCodeAndroidAmbiguous     ErrorCode = "android.ambiguous"
+	ErrorCodeAndroidDeviceMissing ErrorCode = "android.deviceMissing"
+	ErrorCodeAndroidEmulator      ErrorCode = "android.emulator"
 )

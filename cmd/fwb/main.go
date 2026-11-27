@@ -1,5 +1,5 @@
-// Command fwb is a single-binary bridge that exposes a Windows desktop Flutter
-// app as a Flutter custom device to a Flutter SDK running inside WSL.
+// Command fwb is a single-binary bridge that exposes native Flutter targets on
+// the Windows side as Flutter custom devices to a Flutter SDK running in WSL.
 package main
 
 import (
@@ -14,6 +14,7 @@ import (
 	"github.com/cylixlee/fwb/internal/consts"
 	"github.com/cylixlee/fwb/internal/handler/cli"
 	"github.com/cylixlee/fwb/internal/infra"
+	"github.com/cylixlee/fwb/internal/infra/android"
 	"github.com/cylixlee/fwb/internal/infra/flutter"
 	"github.com/cylixlee/fwb/internal/infra/mirror"
 	"github.com/cylixlee/fwb/internal/infra/powershell"
@@ -42,6 +43,7 @@ func execute() int {
 			infra.NewSDKStore,
 			mirror.NewFactory,
 			infra.NewDeviceRepository,
+			android.NewToolchain,
 			srv.NewSDKProvider,
 			srv.NewLauncher,
 			srv.NewDeviceHooks,

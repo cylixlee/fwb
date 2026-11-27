@@ -2,5 +2,5 @@
 {{if .PubHostedURL}}$env:{{.PubHostedURLEnv}} = {{q .PubHostedURL}}{{end}}
 {{if .StorageBaseURL}}$env:{{.StorageBaseURLEnv}} = {{q .StorageBaseURL}}{{end}}
 Set-Location -LiteralPath {{q .Mirror}}
-& {{q .Bat}} {{.Args}}
+& {{q .Bat}} @({{range $i, $a := .Args}}{{if $i}},{{end}}{{q $a}}{{end}})
 exit $LASTEXITCODE

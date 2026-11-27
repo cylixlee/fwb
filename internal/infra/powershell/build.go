@@ -17,10 +17,10 @@ type buildParams struct {
 	StorageBaseURLEnv string
 	Mirror            string
 	Bat               string
-	Args              string
+	Args              []string
 }
 
-func (h host) Build(ctx context.Context, req domain.WindowsBuildRequest, stdout, stderr io.Writer) error {
+func (h host) Build(ctx context.Context, req domain.BuildRequest, stdout, stderr io.Writer) error {
 	mirror, err := toWindowsPath(ctx, req.Mirror)
 	if err != nil {
 		return err
@@ -33,8 +33,8 @@ func (h host) Build(ctx context.Context, req domain.WindowsBuildRequest, stdout,
 		PubHostedURLEnv:   consts.EnvPubHostedURL,
 		StorageBaseURLEnv: consts.EnvFlutterStorageBaseURL,
 		Mirror:            mirror,
-		Bat:               req.FlutterBatWindows,
-		Args:              consts.FlutterWindowsBuildArgs,
+		Bat:               req.FlutterBat,
+		Args:              req.Args,
 	}
 	return runPowerShellStream(ctx, consts.ScriptBuild, data, stdout, stderr)
 }

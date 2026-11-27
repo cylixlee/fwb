@@ -1,0 +1,75 @@
+# Locates the Android SDK Flutter uses on this Windows machine, mirroring
+# flutter_tools' AndroidSdk.locateAndroidSdk: settings first, then the
+# environment, then Android Studio's default location, then PATH.
+#
+# Prints four lines and always exits 0: SDK root, adb.exe, emulator.exe and
+# aapt.exe. A missing SDK prints four empty lines.
+$candidates = @()
+
+$settings = Join-Path $env:APPDATA '{{.SettingsFile}}'
+if (Test-Path -LiteralPath $settings) {
+  try {
+    $json = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
+    if ($json.PSObject.Properties.Name -contains '{{.SettingsKey}}') {
+      $candidates += $json.'{{.SettingsKey}}'
+    }
+  } catch {
+    # A corrupt settings file must not stop discovery.
+  }
+}
+
+$candidates += $env:{{.EnvAndroidHome}}
+$candidates += $env:{{.EnvAndroidSDKRoot}}
+if ($env:{{.EnvLocalAppData}}) {
+  $candidates += (Join-Path $env:{{.EnvLocalAppData}} 'Android\{{.SDKDirName}}')
+}
+
+$adb = Get-Command {{.ADBExecutable}} -ErrorAction SilentlyContinue
+if ($adb) {
+  $candidates += (Split-Path (Split-Path $adb.Source -Parent) -Parent)
+}
+
+foreach ($candidate in $candidates) {
+  if (-not $candidate) { continue }
+  foreach ($root in @($candidate, (Join-Path $candidate '{{.SDKDirName}}'))) {
+    $hasTools = Test-Path -LiteralPath (Join-Path $root '{{.PlatformToolsDirName}}')
+    $hasLicenses = Test-Path -LiteralPath (Join-Path $root '{{.LicensesDirName}}')
+    if (-not ($hasTools -or $hasLicenses)) { continue }
+
+    $sdkAdb = Join-Path $root '{{.PlatformToolsDirName}}\{{.ADBExecutable}}'
+    if (-not (Test-Path -LiteralPath $sdkAdb)) { continue }
+
+    $emulator = Join-Path $root '{{.EmulatorDirName}}\{{.EmulatorExecutable}}'
+    if (-not (Test-Path -LiteralPath $emulator)) { $emulator = '' }
+
+    $aapt = ''
+    $buildTools = Join-Path $root '{{.BuildToolsDirName}}'
+    if (Test-Path -LiteralPath $buildTools) {
+      $newest = Get-ChildItem -LiteralPath $buildTools -Directory |
+        Sort-Object Name -Descending |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '{{.AAPTExecutable}}') } |
+        Select-Object -First 1
+      if ($newest) { $aapt = Join-Path $newest.FullName '{{.AAPTExecutable}}' }
+    }
+
+    $ndk = ''
+    $ndkDir = Join-Path $root '{{.NDKDirName}}'
+    if (Test-Path -LiteralPath $ndkDir) {
+      $ndk = (Get-ChildItem -LiteralPath $ndkDir -Directory |
+        Sort-Object Name -Descending |
+        Select-Object -Expand Name) -join "`n"
+    }
+
+    Write-Output $root
+    Write-Output $sdkAdb
+    Write-Output $emulator
+    Write-Output $aapt
+    if ($ndk) { Write-Output $ndk }
+    return
+  }
+}
+
+Write-Output ''
+Write-Output ''
+Write-Output ''
+Write-Output ''

@@ -7,6 +7,7 @@ const (
 	ConfigKeyWindowsPubCache   = "windows.pubCache"
 	ConfigKeyWindowsStorageURL = "windows.storageBaseUrl"
 	ConfigKeySyncExtra         = "sync.extra"
-	ConfigKeyDeviceID          = "device.id"
+	ConfigKeyAndroidDevice     = "android.device"
+	ConfigKeyAndroidAvd        = "android.avd"
 	ConfigKeyLanguage          = "i18n.lang"
 )

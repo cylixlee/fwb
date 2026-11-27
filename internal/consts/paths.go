@@ -12,6 +12,7 @@ const (
 	DataDirectory    = "data"
 	BuildDirectory   = "build"
 	WindowsDirectory = "windows"
+	AndroidDirectory = "android"
 	RunnerDirectory  = "runner"
 	DebugBuildMode   = "Debug"
 
@@ -29,13 +30,14 @@ const (
 	PlaceholderAppName       = "${appName}"
 	PlaceholderLocalPath     = "${localPath}"
 	PlaceholderEngineOptions = "${engineOptions}"
+	PlaceholderDevicePort    = "${devicePort}"
+	PlaceholderHostPort      = "${hostPort}"
+
+	HookForwardPort = "forwardPort"
 )
 
 // Defaults.
-const (
-	DefaultDeviceID    = "fwb"
-	EngineSwitchPrefix = "--"
-)
+const EngineSwitchPrefix = "--"
 
 // Mirror identity.
 const (

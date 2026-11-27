@@ -18,7 +18,7 @@ type runParams struct {
 	SessionEncoding      string
 }
 
-func (h host) Run(ctx context.Context, req domain.WindowsRunRequest, stdout, stderr io.Writer) error {
+func (h host) Run(ctx context.Context, req domain.RunRequest, stdout, stderr io.Writer) error {
 	dirWin, err := toWindowsPath(ctx, req.Dir)
 	if err != nil {
 		return err

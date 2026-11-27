@@ -42,6 +42,7 @@ const (
 	ScriptBuild          = "build.ps1.tmpl"
 	ScriptRun            = "run.ps1.tmpl"
 	ScriptKill           = "kill.ps1.tmpl"
+	ScriptAndroidSDK     = "android.ps1.tmpl"
 
 	ScriptsDirectory       = "scripts"
 	ScriptsGlob            = "scripts/*.tmpl"
@@ -71,6 +72,7 @@ const (
 	FlutterConfigCommand           = "config"
 	FlutterEnableCustomDevicesFlag = "--enable-custom-devices"
 	FlutterWindowsBuildArgs        = "build windows --debug"
+	FlutterAndroidBuildArgs        = "build apk --debug"
 )
 
 // Artifact URLs.
@@ -84,7 +86,10 @@ const (
 	WinEnvCacheFileName   = "winenv.json"
 	FlutterConfigDirName  = "flutter"
 	CustomDevicesFileName = "custom_devices.json"
-	WSLConfigFileName     = ".wslconfig"
+	// EnvXDGConfigHome replaces Flutter's whole config directory when set; see
+	// flutter_tools' Config._configPath.
+	EnvXDGConfigHome  = "XDG_CONFIG_HOME"
+	WSLConfigFileName = ".wslconfig"
 
 	ProjectsDirectoryName  = "projects"
 	SDKMarkerFileName      = ".fwb-sdk.json"
@@ -93,7 +98,7 @@ const (
 	MetaDirectoryName    = ".fwb"
 	StagingDirectoryName = "staging"
 	SessionFileName      = "session.pid"
-	StateFileName        = "state.json"
+	StateFileName        = "state-%s.json"
 
 	PartFileSuffix = ".part"
 
@@ -140,6 +145,7 @@ const (
 const (
 	CarriageReturnLineFeed  = "\r\n"
 	LineFeed                = "\n"
+	LineFeedByte            = '\n'
 	JSONObjectStart         = "{"
 	InfoSeparator           = " / "
 	FingerprintLineFormat   = "%s|%d|%d"
@@ -150,22 +156,23 @@ const (
 
 // JSON keys used with generic maps.
 const (
-	JSONCustomDevices     = "custom-devices"
-	JSONID                = "id"
-	JSONLabel             = "label"
-	JSONSDKNameAndVersion = "sdkNameAndVersion"
-	JSONPlatform          = "platform"
-	JSONEnabled           = "enabled"
-	JSONFingerprint       = "fingerprint"
-	JSONEngineRevision    = "engineRevision"
-	JSONBuildDir          = "buildDir"
-	JSONExe               = "exe"
-	JSONBuiltAt           = "builtAt"
-	JSONLocalAppDataWSL   = "LocalAppDataWSL"
-	JSONLocalAppDataWin   = "LocalAppDataWin"
-	JSONUserProfileWSL    = "UserProfileWSL"
-	JSONOSVersion         = "OSVersion"
-	JSONFetchedAt         = "FetchedAt"
+	JSONCustomDevices       = "custom-devices"
+	JSONID                  = "id"
+	JSONLabel               = "label"
+	JSONSDKNameAndVersion   = "sdkNameAndVersion"
+	JSONPlatform            = "platform"
+	JSONForwardSuccessRegex = "forwardPortSuccessRegex"
+	JSONEnabled             = "enabled"
+	JSONFingerprint         = "fingerprint"
+	JSONEngineRevision      = "engineRevision"
+	JSONBuildDir            = "buildDir"
+	JSONArtifact            = "artifact"
+	JSONBuiltAt             = "builtAt"
+	JSONLocalAppDataWSL     = "LocalAppDataWSL"
+	JSONLocalAppDataWin     = "LocalAppDataWin"
+	JSONUserProfileWSL      = "UserProfileWSL"
+	JSONOSVersion           = "OSVersion"
+	JSONFetchedAt           = "FetchedAt"
 )
 
 // Version defaults.

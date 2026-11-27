@@ -2,11 +2,11 @@ package domain
 
 import "time"
 
-// BuildState is the persisted result of the last Windows build.
+// BuildState is the persisted result of the last build of one target.
 type BuildState struct {
 	Fingerprint    string
 	EngineRevision string
 	BuildDir       string
-	Exe            string
+	Artifact       string
 	BuiltAt        time.Time
 }
